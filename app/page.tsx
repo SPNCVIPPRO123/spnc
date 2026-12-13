@@ -28,6 +28,7 @@ import { LogoMark } from "@/components/Logo";
 import ClientNews from "@/components/ClientNews";
 import NewsCard from "@/components/NewsCard";
 import { getNews, NEWS_CATEGORIES } from "@/lib/news";
+import { publishedQuickReads } from "@/lib/quickReadData";
 import { siteConfig } from "@/lib/siteConfig";
 
 // Trang chủ có mục "Tin tức mới" nên cũng tự cập nhật mỗi giờ.
@@ -153,7 +154,7 @@ const FAQS = [
 ];
 
 export default async function HomePage() {
-  const latestNews = await getNews(NEWS_CATEGORIES[0].id, 3);
+  const [latestNews, quick] = await Promise.all([getNews(NEWS_CATEGORIES[0].id, 3), publishedQuickReads()]);
 
   return (
     <>
@@ -407,11 +408,11 @@ export default async function HomePage() {
           {latestNews && latestNews.length > 0 ? (
             <div className="news-grid">
               {latestNews.map((item) => (
-                <NewsCard key={item.id} item={item} />
+                <NewsCard key={item.id} item={item} quick={quick[item.id]} />
               ))}
             </div>
           ) : (
-            <ClientNews categoryId={NEWS_CATEGORIES[0].id} limit={3} />
+            <ClientNews categoryId={NEWS_CATEGORIES[0].id} limit={3} quick={quick} />
           )}
         </div>
       </section>

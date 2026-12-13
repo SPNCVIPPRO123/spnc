@@ -40,6 +40,7 @@ Claude API → câu trả lời hiện dần trên màn hình
 | `lib/survey.ts` | Toàn bộ câu hỏi khảo sát (giữ mã câu như phiếu giấy) và cách tính kết quả DASS-21 (tên thang chỉ ghi trong mã, học sinh không thấy) | ✅ Sửa câu hỏi ở đây |
 | `lib/comics.ts` | Truyện tranh "Chuyện của Mochi" (trang `/truyen`): lời thoại, bối cảnh, ngã rẽ và Góc chuyên viên. Thêm truyện mới chỉ cần sửa chữ ở đây | ✅ Sửa truyện ở đây |
 | `lib/news.ts` | Tin tức tự động lấy từ Cổng thông tin CTXH & TVTL trường học (Bộ GD&ĐT), cập nhật mỗi giờ; đổi các mục tin ở `NEWS_CATEGORIES` | Tuỳ ý |
+| `lib/gemini.ts`, `lib/quickRead*.ts` | Đọc nhanh cho tin tức: lời dặn Gemini cách viết thẻ, lưu và đăng thẻ | Sửa lời dặn ở `lib/gemini.ts` |
 | `app/api/chat/route.ts` | Phần máy chủ gọi AI | Chỉ sửa khi đã hiểu code |
 | `app/api/khao-sat/route.ts`, `lib/submission.ts`, `lib/db.ts` | Nhận phiếu học sinh gửi, kiểm tra và lưu vào cơ sở dữ liệu | Chỉ sửa khi đã hiểu code |
 | `app/chuyen-vien/`, `lib/staffAuth.ts`, `lib/staffData.ts` | Trang chuyên viên: danh sách phiếu, chi tiết phiếu | Chỉ sửa khi đã hiểu code |
@@ -130,6 +131,23 @@ Cloudflare (1000 GB mỗi tháng, đủ cho rất nhiều buổi tư vấn):
    `CLOUDFLARE_TURN_API_TOKEN` = API Token → **Redeploy**.
 
 Không đặt hai biến này thì web vẫn gọi được, chỉ là ở vài mạng khó sẽ không nối được.
+
+## Đọc nhanh cho tin tức
+
+Bài tin tức của Bộ được rút thành 3–5 thẻ ngắn, có Mochi minh họa, xem kiểu story (vuốt ngang, có nút **Nghe** đọc to nếu máy có
+giọng tiếng Việt). Thẻ do **Gemini** viết nháp, **chuyên viên đọc lại, sửa rồi mới đăng** ở `/chuyen-vien/doc-nhanh`
+(nút **Đọc nhanh cho tin tức** ở trang chuyên viên). Học sinh chỉ thấy bản đã đăng: nút **Đọc nhanh 1 phút** hiện trên thẻ tin ở
+trang Tin tức và trang chủ.
+
+Chỉ chuyên viên mới tạo được thẻ, vì nội dung bài do trình duyệt gửi lên (máy chủ Vercel ở nước ngoài không vào được trang của Bộ):
+nếu ai cũng gửi được thì người xấu có thể tạo thẻ giả hiện cho học sinh.
+
+**Cài đặt:** Vercel → **Settings → Environment Variables** → thêm `GEMINI_API_KEY` = khóa lấy ở Google AI Studio → **Redeploy**.
+Muốn đổi model thì thêm `GEMINI_MODEL` (mặc định `gemini-flash-latest`).
+
+> ⚠️ Gemini chỉ được dùng cho bài báo công khai của Bộ (`lib/gemini.ts`). Không gửi tin nhắn, phiếu hay bất kỳ thông tin nào của
+> học sinh qua Gemini: với gói miễn phí, Google có thể dùng dữ liệu gửi lên và nhân viên của Google có thể đọc. Điều khoản Gemini API
+> cũng hạn chế dùng cho web có người dưới 18 tuổi truy cập; nhóm cần giữ văn bản đồng ý của Google.
 
 ## Chi phí
 

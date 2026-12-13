@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { CalendarDays, FileSpreadsheet, LogOut } from "lucide-react";
+import { CalendarDays, FileSpreadsheet, LogOut, Zap } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
 import { AlertBadges, StatusBadge, formatTime } from "@/components/StaffBadges";
 import { hasDatabase } from "@/lib/db";
@@ -48,6 +48,9 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         <div className="staff-head-actions">
           <Link href="/chuyen-vien/lich-hen" className="btn btn-soft btn-sm">
             <CalendarDays size={16} aria-hidden="true" /> Lịch hẹn tư vấn{waiting > 0 ? ` (${waiting} chờ xác nhận)` : ""}
+          </Link>
+          <Link href="/chuyen-vien/doc-nhanh" className="btn btn-soft btn-sm">
+            <Zap size={16} aria-hidden="true" /> Đọc nhanh cho tin tức
           </Link>
           {/* Thẻ <a> thường (không phải Link) để trình duyệt tải file. */}
           <a className="btn btn-primary btn-sm" href="/chuyen-vien/xuat-excel" download>
