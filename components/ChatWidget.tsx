@@ -184,7 +184,7 @@ export default function ChatWidget() {
       </header>
 
       <div className="chat-privacy">
-        <Lock size={13} aria-hidden="true" /> Không lưu cuộc trò chuyện · Không cần ghi tên thật
+        <Lock size={13} aria-hidden="true" /> Đừng ghi họ tên, lớp hay thông tin cá nhân
       </div>
 
       <div className="chat-messages" ref={listRef} aria-live="polite">

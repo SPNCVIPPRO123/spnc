@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { GeminiBlocked, streamGeminiChat, type ChatTurn } from "@/lib/geminiChat";
 import { detectCrisis } from "@/lib/safety";
 import { SYSTEM_PROMPT } from "@/lib/systemPrompt";
 
@@ -17,12 +18,26 @@ const ERROR_TEXT =
 const REFUSAL_TEXT =
   "Mình chưa thể trả lời câu này. Nếu bạn đang có chuyện khó nói, chuyên viên tâm lý của trường luôn sẵn sàng lắng nghe, và bạn có thể chọn tham vấn ẩn danh.";
 
+// Khi bộ lọc của Gemini chặn câu trả lời cho một tin nhắn có dấu hiệu khủng hoảng: vẫn động viên và đưa số khẩn cấp.
+const CRISIS_FALLBACK =
+  "Mình rất tiếc vì bạn đang phải trải qua cảm giác nặng nề như vậy. Bạn không phải chịu đựng một mình đâu. Nếu bạn đang nghĩ đến việc làm hại bản thân hoặc đang gặp nguy hiểm, hãy gọi ngay 111 (miễn phí, 24/7) hoặc 115, và nói với một người lớn bạn tin tưởng ở gần bạn. Bạn cũng có thể gặp chuyên viên tâm lý của trường. Mình vẫn ở đây, bạn muốn kể thêm cho mình nghe không?";
+
 // Nhắc thêm cho AI khi tin nhắn có dấu hiệu khủng hoảng.
 const CRISIS_REMINDER =
   "Tin nhắn vừa rồi có thể chứa dấu hiệu khủng hoảng (tự hại, tự tử, bạo hành hoặc nguy hiểm). Hãy áp dụng mục 'Tình huống khẩn cấp' trong hướng dẫn.";
 
-// API key được SDK tự đọc từ biến môi trường ANTHROPIC_API_KEY.
-const client = new Anthropic();
+// Chọn AI cho chatbot: có ANTHROPIC_API_KEY thì dùng Claude, không có thì dùng Gemini (GEMINI_API_KEY).
+// Muốn ép dùng Gemini dù đã có khóa Claude: đặt CHAT_PROVIDER=gemini.
+function chatProvider(): "claude" | "gemini" | null {
+  const hasClaude = !!process.env.ANTHROPIC_API_KEY;
+  const hasGemini = !!process.env.GEMINI_API_KEY;
+  if (process.env.CHAT_PROVIDER === "gemini" && hasGemini) return "gemini";
+  if (hasClaude) return "claude";
+  return hasGemini ? "gemini" : null;
+}
+
+// API key được SDK tự đọc từ biến môi trường ANTHROPIC_API_KEY. Chỉ tạo khi dùng Claude.
+let anthropic: Anthropic | null = null;
 
 // Bộ đếm đơn giản trong bộ nhớ. Khi triển khai thật trên nhiều máy chủ nên dùng Redis/Upstash.
 const requestLog = new Map<string, number[]>();
@@ -41,12 +56,12 @@ function isRateLimited(ip: string): boolean {
 }
 
 // Kiểm tra dữ liệu trình duyệt gửi lên, chỉ giữ lại những tin nhắn hợp lệ.
-function parseMessages(body: unknown): Anthropic.Beta.BetaMessageParam[] | null {
+function parseMessages(body: unknown): ChatTurn[] | null {
   if (typeof body !== "object" || body === null) return null;
   const raw = (body as { messages?: unknown }).messages;
   if (!Array.isArray(raw) || raw.length === 0) return null;
 
-  const messages: Anthropic.Beta.BetaMessageParam[] = [];
+  const messages: ChatTurn[] = [];
   for (const m of raw.slice(-MAX_HISTORY)) {
     const role = (m as { role?: unknown })?.role;
     const content = (m as { content?: unknown })?.content;
@@ -63,8 +78,9 @@ function parseMessages(body: unknown): Anthropic.Beta.BetaMessageParam[] | null 
 }
 
 export async function POST(req: Request) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    console.error("[chat] Chưa có ANTHROPIC_API_KEY. Tạo file .env.local theo mẫu .env.example rồi khởi động lại.");
+  const provider = chatProvider();
+  if (!provider) {
+    console.error("[chat] Chưa có ANTHROPIC_API_KEY hay GEMINI_API_KEY. Thêm một trong hai trên Vercel rồi Redeploy.");
     return new Response(ERROR_TEXT, { status: 500 });
   }
 
@@ -84,16 +100,20 @@ export async function POST(req: Request) {
     return new Response(`Tin nhắn không hợp lệ hoặc dài quá ${MAX_CHARS} ký tự.`, { status: 400 });
   }
 
-  const lastMessage = messages[messages.length - 1].content as string;
-  if (detectCrisis(lastMessage)) {
-    messages.push({ role: "system", content: CRISIS_REMINDER });
+  const crisis = detectCrisis(messages[messages.length - 1].content);
+  if (provider === "gemini") return geminiResponse(messages, crisis);
+
+  const claudeMessages: Anthropic.Beta.BetaMessageParam[] = messages.map((m) => ({ role: m.role, content: m.content }));
+  if (crisis) {
+    claudeMessages.push({ role: "system", content: CRISIS_REMINDER });
   }
 
-  const stream = client.beta.messages.stream({
+  anthropic ??= new Anthropic();
+  const stream = anthropic.beta.messages.stream({
     model: MODEL,
     max_tokens: 16000,
     system: SYSTEM_PROMPT,
-    messages,
+    messages: claudeMessages,
     output_config: { effort: "medium" },
     cache_control: { type: "ephemeral" },
     // Nếu bộ lọc an toàn của model từ chối, tự động thử lại bằng model dự phòng.
@@ -148,4 +168,40 @@ export async function POST(req: Request) {
       "Cache-Control": "no-store",
     },
   });
+}
+
+const STREAM_HEADERS = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" };
+
+// Trả lời bằng Gemini, gửi từng đoạn chữ về trình duyệt giống như với Claude.
+function geminiResponse(messages: ChatTurn[], crisis: boolean): Response {
+  const system = crisis ? `${SYSTEM_PROMPT}\n\n${CRISIS_REMINDER}` : SYSTEM_PROMPT;
+  const abort = new AbortController();
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let sentText = false;
+      const send = (text: string) => {
+        controller.enqueue(encoder.encode(text));
+        sentText = true;
+      };
+      try {
+        for await (const text of streamGeminiChat(system, messages, abort.signal)) send(text);
+        if (!sentText) send(crisis ? CRISIS_FALLBACK : REFUSAL_TEXT);
+      } catch (err) {
+        if (abort.signal.aborted) return;
+        if (err instanceof GeminiBlocked) {
+          const fallback = crisis ? CRISIS_FALLBACK : REFUSAL_TEXT;
+          send(sentText ? `\n\n${fallback}` : fallback);
+        } else {
+          console.error("[chat] Lỗi Gemini:", err);
+          send(sentText ? `\n\n${ERROR_TEXT}` : ERROR_TEXT);
+        }
+      }
+      controller.close();
+    },
+    cancel() {
+      abort.abort();
+    },
+  });
+  return new Response(body, { headers: STREAM_HEADERS });
 }

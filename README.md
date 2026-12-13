@@ -87,6 +87,14 @@ Mở trình duyệt vào <http://localhost:3000> rồi bấm nút **💬 Trò ch
 3. Ở mục **Environment Variables**, thêm `ANTHROPIC_API_KEY` = key của bạn.
 4. Bấm **Deploy**. Vài phút sau bạn sẽ có đường link để gửi giảng viên.
 
+**Chatbot dùng AI nào?** Có `ANTHROPIC_API_KEY` thì dùng Claude; không có thì tự dùng Gemini với `GEMINI_API_KEY`
+(model `gemini-flash-lite-latest`, trả lời nhanh nhất; đổi bằng `GEMINI_CHAT_MODEL`). Đặt `CHAT_PROVIDER=gemini` để ép dùng
+Gemini dù đã có khóa Claude. Khi bộ lọc của Gemini chặn câu trả lời, chatbot hiện lời động viên kèm số 111 thay vì báo lỗi.
+
+> ⚠️ Với gói Gemini **miễn phí**, Google có thể dùng tin nhắn gửi lên để cải thiện sản phẩm và nhân viên của Google có thể đọc.
+> Tin nhắn chatbot là tâm sự của học sinh, nên hãy **bật trả phí (billing)** cho project Gemini trước khi cho học sinh dùng thật.
+> Khung chat đã nhắc học sinh không ghi họ tên, lớp hay thông tin cá nhân.
+
 ## Lưu phiếu khảo sát cho chuyên viên xem
 
 Khi học sinh bấm **Gửi phiếu** ở cuối `/khao-sat`, câu trả lời được lưu vào cơ sở dữ liệu Postgres (Neon, gói miễn phí).

@@ -129,7 +129,7 @@ const MYTHS = [
 const FAQS = [
   {
     q: "Trò chuyện với Bạn Đồng Hành có ai đọc được không?",
-    a: "Website không lưu lại cuộc trò chuyện. Tin nhắn chỉ được gửi tới hệ thống AI để tạo câu trả lời, và sẽ mất khi bạn tải lại trang hoặc bấm “Làm mới”. Bạn cũng không cần đăng nhập hay ghi tên thật.",
+    a: "Website không lưu lại cuộc trò chuyện: tải lại trang hoặc bấm “Làm mới” là mất. Nhưng tin nhắn được gửi tới dịch vụ AI bên ngoài để tạo câu trả lời, và nhà cung cấp dịch vụ đó có thể lưu lại. Vì vậy bạn đừng ghi họ tên, lớp, số điện thoại hay chuyện có thể nhận ra bạn. Bạn không cần đăng nhập để trò chuyện. Chuyện quan trọng thì nên kể với chuyên viên tâm lý của trường.",
   },
   {
     q: "Bạn Đồng Hành có phải người thật không?",
