@@ -118,10 +118,23 @@ const FACES: Record<MoodKey, Face> = {
   },
 };
 
-export default function MoodBlob({ mood, size = 56, title }: { mood: MoodKey; size?: number; title?: string }) {
-  const m = MOOD_BY_KEY[mood];
+// `colors` và `accessory` dùng cho các nhân vật trong truyện Mochi (màu riêng, mầm cây, kính, nơ…).
+export default function MoodBlob({
+  mood,
+  size = 56,
+  title,
+  colors,
+  accessory,
+}: {
+  mood: MoodKey;
+  size?: number;
+  title?: string;
+  colors?: { body: string; shade: string };
+  accessory?: ReactNode;
+}) {
+  const m = colors ?? MOOD_BY_KEY[mood];
   const face = FACES[mood];
-  const id = `mb-${mood}`;
+  const id = `mb-${mood}${colors ? `-${colors.body.slice(1)}` : ""}`;
   return (
     <svg
       viewBox="0 0 100 84"
@@ -156,6 +169,7 @@ export default function MoodBlob({ mood, size = 56, title }: { mood: MoodKey; si
         {mouths[face.mouth]}
         {face.extra}
       </g>
+      {accessory}
     </svg>
   );
 }

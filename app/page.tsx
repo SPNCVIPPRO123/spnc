@@ -22,6 +22,8 @@ import {
   Users,
 } from "lucide-react";
 import { OpenChatButton } from "@/components/ChatWidget";
+import ComicPanel from "@/components/comic/ComicPanel";
+import { STORIES } from "@/lib/comics";
 import { LogoMark } from "@/components/Logo";
 import ClientNews from "@/components/ClientNews";
 import NewsCard from "@/components/NewsCard";
@@ -244,6 +246,24 @@ export default async function HomePage() {
               </OpenChatButton>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* ---------- Truyện Mochi ---------- */}
+      <section className="section section-tinted">
+        <div className="container comic-teaser">
+          <div>
+            <span className="section-tag">Truyện tranh</span>
+            <h2 className="section-title">Chuyện của Mochi</h2>
+            <p>
+              Mochi bị cả lớp lấy ảnh ra chế, nhắn vào nhóm chat cũng chẳng ai trả lời. Đến đoạn khó nhất,{" "}
+              <strong>bạn là người chọn Mochi sẽ làm gì</strong>, rồi xem chuyện gì xảy ra tiếp theo.
+            </p>
+            <Link className="btn btn-primary" href={`/truyen/${STORIES[0].slug}`}>
+              Đọc truyện <ArrowRight size={18} aria-hidden="true" />
+            </Link>
+          </div>
+          <ComicPanel panel={STORIES[0].nodes[STORIES[0].start].panels[1]} />
         </div>
       </section>
 

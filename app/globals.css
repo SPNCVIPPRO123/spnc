@@ -163,6 +163,7 @@ button {
   color: var(--ink);
 }
 .brand strong {
+  white-space: nowrap;
   display: block;
   font-size: 1.12rem;
   font-weight: 800;
@@ -2802,6 +2803,583 @@ button {
   }
 }
 
+/* =========================================================
+   Truyện tranh "Chuyện của Mochi"
+   ========================================================= */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Danh sách truyện */
+.comic-list-section {
+  padding-top: 40px;
+}
+.comic-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+}
+.comic-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.comic-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow);
+}
+.comic-card-cover {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 170px;
+  background: linear-gradient(160deg, #eef2ff, #fdeef4);
+}
+.comic-card-cover .comic-actor-art {
+  margin-bottom: -6px;
+}
+.comic-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 22px 22px;
+}
+.comic-card-body strong {
+  font-size: 1.25rem;
+}
+.comic-card-body > span:not([class]) {
+  color: var(--ink-2);
+}
+.comic-card-topic {
+  align-self: flex-start;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--lavender-bg);
+  color: var(--lavender-fg);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.comic-card-read {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--brand);
+  font-weight: 700;
+}
+.comic-upcoming {
+  margin-top: 28px;
+  color: var(--muted);
+}
+.comic-upcoming p {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.comic-upcoming ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.comic-upcoming li {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px dashed var(--line);
+  font-size: 0.9rem;
+}
+
+/* Trang đọc truyện */
+.comic-page {
+  padding-top: 32px;
+}
+.comic-container {
+  max-width: 680px;
+}
+.comic-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-weight: 600;
+  text-decoration: none;
+  margin-bottom: 18px;
+}
+.comic-head {
+  text-align: center;
+  margin-bottom: 28px;
+}
+.comic-head h1 {
+  font-size: clamp(1.9rem, 5vw, 2.6rem);
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.comic-head p {
+  color: var(--ink-2);
+  margin: 0 auto;
+  max-width: 520px;
+}
+.comic-head .comic-draft {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--sun-bg);
+  color: var(--sun-fg);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.comic-reader {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.comic-step {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  scroll-margin-top: 90px;
+}
+
+/* Một khung truyện */
+.comic-panel {
+  margin: 0;
+  animation: comic-in 0.45s ease-out both;
+}
+@keyframes comic-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.comic-art {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 3px solid #2d2a3e;
+  border-radius: 18px;
+  background: #fff;
+  container-type: inline-size;
+  box-shadow: 5px 5px 0 #2d2a3e;
+}
+.comic-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.comic-caption {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  padding: 1.4cqw 3cqw;
+  background: var(--sun);
+  border-right: 3px solid #2d2a3e;
+  border-bottom: 3px solid #2d2a3e;
+  border-bottom-right-radius: 12px;
+  font-weight: 800;
+  font-size: clamp(12px, 3.4cqw, 16px);
+}
+.comic-actors {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.comic-actor {
+  position: absolute;
+  bottom: 3%;
+  width: 27%;
+  animation: comic-bob 3.2s ease-in-out infinite;
+}
+.comic-actor:nth-child(2) {
+  animation-delay: -1.1s;
+}
+.comic-actor:nth-child(3) {
+  animation-delay: -2.2s;
+}
+.comic-actor.at-left {
+  left: 5%;
+}
+.comic-actor.at-center {
+  left: 36.5%;
+}
+.comic-actor.at-right {
+  right: 5%;
+}
+@keyframes comic-bob {
+  50% {
+    transform: translateY(-3%);
+  }
+}
+.comic-actor-art {
+  display: block;
+  transition: filter 0.6s ease;
+}
+.comic-actor-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Bong bóng lời thoại */
+.comic-bubbles {
+  position: absolute;
+  z-index: 2;
+  top: 13%;
+  left: 3%;
+  right: 3%;
+  display: flex;
+  flex-direction: column;
+  gap: 2.2cqw;
+}
+.comic-bubble {
+  position: relative;
+  max-width: 64%;
+  margin: 0;
+  padding: 1.8cqw 3cqw;
+  background: #fff;
+  border: 2.5px solid #2d2a3e;
+  border-radius: 18px;
+  font-size: clamp(12px, 3.6cqw, 17px);
+  font-weight: 600;
+  line-height: 1.4;
+  color: #2d2a3e;
+}
+.comic-bubble.at-left {
+  align-self: flex-start;
+}
+.comic-bubble.at-center {
+  align-self: center;
+}
+.comic-bubble.at-right {
+  align-self: flex-end;
+}
+.comic-bubble.is-say::after {
+  content: "";
+  position: absolute;
+  bottom: -11px;
+  width: 16px;
+  height: 16px;
+  background: #fff;
+  border-right: 2.5px solid #2d2a3e;
+  border-bottom: 2.5px solid #2d2a3e;
+  transform: rotate(45deg) skew(10deg, 10deg);
+}
+.comic-bubble.is-say.at-left::after {
+  left: 22%;
+}
+.comic-bubble.is-say.at-center::after {
+  left: calc(50% - 8px);
+}
+.comic-bubble.is-say.at-right::after {
+  right: 22%;
+}
+.comic-bubble.is-think {
+  border-style: dashed;
+  border-radius: 999px;
+  font-style: italic;
+  font-weight: 500;
+  background: #fffdf5;
+}
+.comic-bubble.is-think::before,
+.comic-bubble.is-think::after {
+  content: "";
+  position: absolute;
+  border: 2px solid #2d2a3e;
+  border-radius: 50%;
+  background: #fffdf5;
+}
+.comic-bubble.is-think::before {
+  width: 12px;
+  height: 12px;
+  bottom: -16px;
+}
+.comic-bubble.is-think::after {
+  width: 7px;
+  height: 7px;
+  bottom: -26px;
+}
+.comic-bubble.is-think.at-left::before {
+  left: 26%;
+}
+.comic-bubble.is-think.at-left::after {
+  left: calc(26% - 6px);
+}
+.comic-bubble.is-think.at-center::before {
+  left: 48%;
+}
+.comic-bubble.is-think.at-center::after {
+  left: calc(48% + 6px);
+}
+.comic-bubble.is-think.at-right::before {
+  right: 26%;
+}
+.comic-bubble.is-think.at-right::after {
+  right: calc(26% - 6px);
+}
+.comic-panel.is-dark .comic-bubble.is-think {
+  background: #f4f1ff;
+}
+
+/* Khung có điện thoại: điện thoại bên phải, Mochi và suy nghĩ bên trái */
+.comic-panel.has-phone .comic-bubbles {
+  right: 58%;
+  top: 16%;
+}
+.comic-panel.has-phone .comic-bubble {
+  max-width: 100%;
+}
+.comic-panel.has-phone .comic-actor.at-left {
+  left: 6%;
+  width: 30%;
+}
+.comic-phone {
+  position: absolute;
+  z-index: 2;
+  top: 5%;
+  bottom: 5%;
+  right: 5%;
+  width: 52%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 3px solid #2d2a3e;
+  border-radius: 22px;
+  background: #fff;
+  font-size: clamp(10px, 2.9cqw, 14px);
+}
+.comic-phone-head {
+  padding: 2cqw 3cqw;
+  background: #f2f0fa;
+  border-bottom: 2px solid #e2def0;
+  font-weight: 800;
+  text-align: center;
+}
+.comic-phone-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4cqw;
+  padding: 2.2cqw;
+  overflow: hidden;
+}
+.comic-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 88%;
+}
+.comic-msg.is-mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+.comic-msg-name {
+  font-size: 0.85em;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 0 0 2px 4px;
+}
+.comic-msg-text {
+  padding: 1.2cqw 2.4cqw;
+  border-radius: 14px;
+  background: #efedf6;
+  line-height: 1.35;
+}
+.comic-msg.is-mine .comic-msg-text {
+  background: var(--brand);
+  color: #fff;
+}
+.comic-phone-status {
+  margin: auto 0 0;
+  text-align: right;
+  color: var(--muted);
+  font-size: 0.85em;
+  font-style: italic;
+}
+.comic-post p {
+  margin: 1.2cqw 0 0.6cqw;
+  font-weight: 600;
+}
+.comic-post-photo {
+  height: 16cqw;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ffd9b0, #bfe3a8);
+}
+.comic-comment {
+  margin: 0;
+  padding: 1cqw 2cqw;
+  border-radius: 10px;
+  background: #f6f5fb;
+  line-height: 1.35;
+}
+
+.comic-note {
+  margin-top: 10px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--lavender-fg);
+  border-radius: 0 12px 12px 0;
+  background: var(--lavender-bg);
+  color: #3b2a8a;
+  font-style: italic;
+}
+
+/* Lựa chọn */
+.comic-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, var(--brand-50), #fff);
+  border: 2px solid var(--brand-100);
+  animation: comic-in 0.45s ease-out both;
+}
+.comic-prompt {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  text-align: center;
+}
+.comic-choice {
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 2px solid #2d2a3e;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #2d2a3e;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+.comic-choice:hover {
+  background: var(--sun-bg);
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #2d2a3e;
+}
+.comic-choice:active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 #2d2a3e;
+}
+.comic-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--ink-2);
+}
+
+/* Cuối truyện */
+.comic-end {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-top: 8px;
+  animation: comic-in 0.45s ease-out both;
+}
+.comic-end-title {
+  margin: 0;
+  text-align: center;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.comic-counselor,
+.comic-cta {
+  padding: 24px;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.comic-counselor {
+  background: var(--mint-bg);
+  border-color: var(--brand-100);
+}
+.comic-counselor h2,
+.comic-cta h2 {
+  font-size: 1.2rem;
+  margin-bottom: 10px;
+}
+.comic-counselor ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.comic-counselor li {
+  margin-bottom: 6px;
+}
+.comic-cta p {
+  color: var(--ink-2);
+}
+.comic-cta-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.comic-again {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 24px;
+}
+.comic-again .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Truyện trên trang chủ */
+.comic-teaser {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 40px;
+}
+.comic-teaser .comic-art {
+  max-width: 520px;
+}
+
+@media (max-width: 900px) {
+  .comic-teaser {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .comic-art {
+    border-width: 2.5px;
+    border-radius: 14px;
+    box-shadow: 3px 3px 0 #2d2a3e;
+  }
+  .comic-bubble {
+    max-width: 78%;
+    border-width: 2px;
+  }
+  .comic-cta-buttons .btn {
+    width: 100%;
+  }
+}
+
 /* Tôn trọng người dùng chọn giảm chuyển động */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -3456,5 +4034,59 @@ body:has(.call) .chat-launcher {
     aspect-ratio: auto;
     height: max(300px, calc(100svh - 330px));
     max-height: none;
+  }
+}
+
+/* Menu có 5 mục và nút đăng nhập/đăng xuất: từ 1080px trở xuống thu gọn thành nút ☰ để không bị tràn */
+@media (max-width: 1080px) {
+  .menu-toggle {
+    display: inline-flex;
+  }
+  .main-nav {
+    display: none;
+    position: absolute;
+    top: 72px;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 12px 20px 20px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    box-shadow: var(--shadow);
+  }
+  .main-nav.is-open {
+    display: flex;
+  }
+  .main-nav a,
+  .main-nav .nav-logout {
+    padding: 12px 14px;
+    font-size: 1rem;
+  }
+  .nav-cta {
+    margin: 8px 0 0;
+  }
+  .nav-account {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .nav-account form {
+    display: flex;
+  }
+  .main-nav .nav-logout {
+    flex: 1;
+  }
+}
+
+/* Trên máy tính, nút Đăng xuất chỉ hiện biểu tượng cho menu đủ chỗ (chữ vẫn được trình đọc màn hình đọc) */
+@media (min-width: 1081px) {
+  .nav-logout-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 }

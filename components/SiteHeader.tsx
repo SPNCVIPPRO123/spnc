@@ -11,10 +11,10 @@ import { siteConfig } from "@/lib/siteConfig";
 
 const NAV_LINKS = [
   { href: "/#tim-hieu", label: "Tìm hiểu" },
+  { href: "/truyen", label: "Truyện Mochi" },
   { href: siteConfig.surveyPath, label: "Khảo sát nhanh" },
   { href: siteConfig.counselingPath, label: "Tham vấn" },
   { href: "/tin-tuc", label: "Tin tức" },
-  { href: "/#hoi-dap", label: "Hỏi đáp" },
 ];
 
 export default function SiteHeader() {
@@ -79,8 +79,8 @@ export default function SiteHeader() {
                 </Link>
               )}
               <form action={logoutEverywhere} onSubmit={onLogout}>
-                <button type="submit" className="nav-logout">
-                  <LogOut size={15} aria-hidden="true" /> Đăng xuất
+                <button type="submit" className="nav-logout" title="Đăng xuất">
+                  <LogOut size={15} aria-hidden="true" /> <span className="nav-logout-text">Đăng xuất</span>
                 </button>
               </form>
             </span>
