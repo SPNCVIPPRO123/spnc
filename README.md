@@ -116,7 +116,23 @@ công cụ tìm kiếm lập chỉ mục. Phiếu không hỏi họ tên, không
 
 **Tài khoản học sinh:** ở cùng trang Đăng nhập, học sinh tạo tài khoản gồm tên tài khoản (để đăng nhập), biệt danh và mật khẩu
 (không hỏi họ tên, email hay số điện thoại). Khi đã đăng nhập, phiếu em gửi được lưu vào tài khoản để em xem lại ở `/tai-khoan`;
-chuyên viên thấy phiếu kèm biệt danh (không thấy tên tài khoản). Mật khẩu được băm bằng scrypt; quên mật khẩu thì không lấy lại được. Học sinh có thể tự xóa tài khoản.
+chuyên viên thấy phiếu kèm biệt danh (không thấy tên tài khoản). Mật khẩu được băm bằng scrypt; quên mật khẩu thì chỉ lấy lại được nếu đã liên kết Gmail (xem bên dưới). Học sinh có thể tự xóa tài khoản.
+
+**Đăng nhập bằng Google (để lấy lại tài khoản khi quên mật khẩu):** học sinh bấm **Đăng nhập bằng Google** ở trang Đăng nhập
+(lần đầu chỉ cần chọn biệt danh), hoặc bấm **Liên kết Gmail** ở trang Tài khoản để gắn Gmail vào tài khoản đang có.
+Web chỉ xin Google **mã số tài khoản** (phạm vi `openid`), không lấy email, tên hay ảnh, và chỉ lưu mã số đó đã băm.
+Cài đặt (làm một lần, khoảng 10 phút):
+1. Vào <https://console.cloud.google.com>, chọn hoặc tạo một project.
+2. Menu → **Google Auth Platform** (có nơi ghi **APIs & Services → OAuth consent screen**) → **Get started**: tên ứng dụng
+   "Bạn Đồng Hành", email hỗ trợ, **Audience: External**, email liên hệ → **Create**.
+3. Mục **Audience** → **Publish app** (chuyển sang In production). Nếu để "Testing" thì chỉ những Gmail được thêm làm người thử
+   mới đăng nhập được. Web chỉ xin phạm vi `openid` nên không cần Google xét duyệt.
+4. Mục **Clients** → **Create client** → **Web application** → ở **Authorized redirect URIs** thêm
+   `https://tamlyhocduong.vercel.app/api/dang-nhap-google/callback` → **Create**, sao chép **Client ID** và **Client secret**.
+5. Trên Vercel: **Settings → Environment Variables** → thêm `GOOGLE_CLIENT_ID` và `GOOGLE_CLIENT_SECRET` → **Redeploy**.
+
+Dùng tên miền khác thì thêm địa chỉ callback của tên miền đó ở bước 4 và đặt biến `SITE_URL` (ví dụ `https://tenmien.vn`).
+Chưa đặt hai biến này thì nút Google tự ẩn, mọi thứ khác vẫn chạy bình thường.
 
 > ⚠️ Đây là dữ liệu nhạy cảm của học sinh dưới 18 tuổi. Trước khi cho học sinh làm thật, hãy hỏi giảng viên và nhà trường về
 > việc xin đồng ý của phụ huynh, ai được giữ mật khẩu, phiếu được giữ bao lâu, và quy trình khi có phiếu cảnh báo C5.

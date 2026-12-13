@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasDatabase } from "@/lib/db";
+import { GOOGLE_USERNAME_PREFIX, PENDING_COOKIE, createGoogleStudent, readPending, studentByGoogle } from "@/lib/googleAuth";
 import { clientIp, isLoginBlocked, recordLoginFailure } from "@/lib/loginLimit";
 import {
   COOKIE_NAME,
@@ -91,6 +92,9 @@ export async function studentRegister(_prev: FormState, form: FormData): Promise
     return {
       error: `Tài khoản cần dài ${USERNAME_MIN}–${USERNAME_MAX} ký tự, viết liền, không dấu, chỉ dùng chữ, số và dấu _ . -`,
     };
+  // "gg_…" dành cho tài khoản tạo bằng Google.
+  if (username.toLowerCase().startsWith(GOOGLE_USERNAME_PREFIX))
+    return { error: `Tài khoản không được bắt đầu bằng “${GOOGLE_USERNAME_PREFIX}”. Em chọn tên khác nhé.` };
   const nickname = cleanNickname(form.get("nickname"));
   if (!nickname)
     return {
@@ -105,6 +109,34 @@ export async function studentRegister(_prev: FormState, form: FormData): Promise
   recordLoginFailure(key);
   const student = await createStudent(username, nickname, password);
   if (student === "taken") return { error: "Tài khoản này đã có người dùng. Em chọn tên tài khoản khác nhé." };
+  await startSession(student.id);
+  redirect(nextPath(form));
+}
+
+// Lần đầu đăng nhập bằng Google: học sinh chọn biệt danh để tạo tài khoản (không cần tên đăng nhập hay mật khẩu).
+export async function googleRegister(_prev: FormState, form: FormData): Promise<FormState> {
+  if (!hasDatabase()) return { error: NO_DB };
+  const jar = await cookies();
+  const subHash = readPending(jar.get(PENDING_COOKIE)?.value);
+  if (!subHash) return { error: "Phiên đăng nhập Google đã hết hạn. Em bấm “Đăng nhập bằng Google” lại nhé." };
+
+  const key = `dk:${await clientIp()}`;
+  if (isLoginBlocked(key, 40)) return { error: "Có quá nhiều tài khoản vừa được tạo từ mạng này. Hãy thử lại sau 15 phút." };
+  const nickname = cleanNickname(form.get("nickname"));
+  if (!nickname)
+    return {
+      error: `Biệt danh cần dài ${NICKNAME_MIN}–${NICKNAME_MAX} ký tự, chỉ gồm chữ, số, khoảng trắng hoặc dấu _ . -`,
+    };
+
+  recordLoginFailure(key);
+  let student = await createGoogleStudent(nickname, subHash);
+  // Hai tab cùng tạo một lúc: Gmail đã được gắn ở tab kia, nên đăng nhập vào tài khoản đó.
+  if (student === "other") {
+    const existing = await studentByGoogle(subHash);
+    if (!existing) return { error: "Có lỗi xảy ra, em thử đăng nhập bằng Google lại nhé." };
+    student = existing;
+  }
+  jar.delete(PENDING_COOKIE);
   await startSession(student.id);
   redirect(nextPath(form));
 }

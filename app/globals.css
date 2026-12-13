@@ -4443,3 +4443,60 @@ body:has(.call) .chat-launcher {
     padding: 16px;
   }
 }
+
+/* =========================================================
+   Đăng nhập bằng Google
+   ========================================================= */
+.login-google {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.btn-google {
+  width: 100%;
+  background: #fff;
+  border-color: #dadce0;
+  color: #1f1f1f;
+  gap: 10px;
+}
+.btn-google:hover {
+  border-color: #b9bcc2;
+  background: #f8f9fa;
+}
+.login-google .survey-muted {
+  margin: 0;
+  text-align: center;
+}
+.login-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.login-or::before,
+.login-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.login-error {
+  text-align: left;
+  margin-bottom: 12px;
+}
+.account-google {
+  background: linear-gradient(90deg, #eef4ff, #eefaf4);
+}
+.account-google > span {
+  flex: 1;
+}
+.account-google .btn {
+  flex-shrink: 0;
+}
+.account-google-note {
+  margin: 0 0 16px;
+  text-align: left;
+}
