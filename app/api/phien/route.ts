@@ -5,8 +5,8 @@ import { STUDENT_COOKIE, currentStudent } from "@/lib/studentAuth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Cho menu biết ai đang đăng nhập trên trình duyệt này, để hiện nút "Đăng xuất".
-// Chỉ trả biệt danh (không trả tên tài khoản hay dữ liệu phiếu).
+// cho menu biết ai đang đăng nhập để hiện nút Đăng xuất
+// chỉ trả biệt danh thôi
 export async function GET() {
   const jar = await cookies();
   let student: string | null = null;

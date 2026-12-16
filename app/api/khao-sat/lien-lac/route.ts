@@ -4,8 +4,8 @@ import { CONTACT_MAX } from "@/lib/submission";
 
 export const runtime = "nodejs";
 
-// Học sinh để lại (hoặc xóa) cách liên lạc ở khung mời hiện ra sau khi xem kết quả khảo sát.
-// Chỉ người vừa gửi phiếu mới sửa được, vì cần mã sửa (token) mà trình duyệt nhận được lúc gửi phiếu.
+// HS để lại / xóa liên lạc ở khung mời sau khi xem kết quả
+// cần token nhận lúc gửi phiếu nên chỉ người vừa gửi mới sửa được
 
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -36,7 +36,7 @@ export async function POST(req: Request) {
 
   try {
     await ensureSchema();
-    // Có liên lạc mới: đưa phiếu về "Chưa xử lý" để chuyên viên thấy và liên hệ.
+    // có liên lạc mới thì đưa phiếu về "Chưa xử lý" cho CV thấy
     const rows = await sql`
       UPDATE survey_submissions
       SET contact = ${contact}, contact_later = ${contact !== null}, contact_at = ${contact ? new Date() : null},

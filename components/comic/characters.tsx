@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-// Dàn nhân vật của truyện Mochi. Ai cũng là một chiếc bánh mochi (vẽ trong MoodBlob),
-// khác nhau ở màu và phụ kiện. Muốn thêm nhân vật: thêm một dòng vào CHARACTERS.
+// dàn nhân vật, ai cũng là bánh mochi (vẽ trong MoodBlob), khác màu với phụ kiện
+// thêm nhân vật thì thêm 1 dòng vào CHARACTERS
 
 const INK = "#3b3350";
 

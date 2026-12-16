@@ -1,20 +1,19 @@
-// Cấu hình phòng gọi video của lịch hẹn trực tuyến. File này dùng chung cho trình duyệt và máy chủ,
-// nên không được chứa dữ liệu bí mật.
+// cấu hình phòng gọi video, client cũng dùng nên ko để gì bí mật
 
 import { BOOKING } from "@/lib/booking";
 
 export const CALL = {
-  // Phòng mở trước giờ hẹn bao nhiêu phút (để kiểm tra camera, micro).
+  // mở phòng trước giờ hẹn mấy phút (để thử cam, mic)
   opensMinutesBefore: 10,
-  // Phòng còn mở sau khi hết giờ hẹn bao nhiêu phút (phòng khi buổi tư vấn kéo dài).
+  // hết giờ còn mở thêm mấy phút
   closesMinutesAfterEnd: 30,
-  // Chuyên viên bấm "Mở phòng ngay" thì phòng mở từ lúc đó, trong bao nhiêu phút.
+  // CV bấm "Mở phòng ngay" thì phòng mở trong bao lâu
   openNowMinutes: 60,
 };
 
 export type CallRole = "hs" | "cv";
 
-// openedAt: lúc chuyên viên bấm "Mở phòng ngay" (nếu có), để vào phòng sớm hơn giờ hẹn, ví dụ khi chạy thử.
+// openedAt: lúc CV bấm "Mở phòng ngay" (nếu có)
 export function callWindow(
   startsAt: string | Date,
   openedAt?: string | Date | null,
@@ -37,7 +36,7 @@ export function callTiming(startsAt: string | Date, now = Date.now(), openedAt?:
   return now < w.opens ? "som" : now > w.closes ? "het" : "mo";
 }
 
-// Giờ mở phòng theo giờ Việt Nam, ví dụ "18:20".
+// giờ mở phòng theo giờ VN, vd "18:20"
 export function opensAtLabel(startsAt: string | Date): string {
   const t = new Date(callWindow(startsAt).opens + 7 * 3600_000).toISOString();
   return t.slice(11, 16);

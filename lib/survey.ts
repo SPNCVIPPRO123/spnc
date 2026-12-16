@@ -1,6 +1,6 @@
-// Bộ câu hỏi "Phiếu khảo sát cảm xúc và nhu cầu hỗ trợ tâm lý của học sinh" (bản thử nghiệm).
-// Câu chữ giữ nguyên theo phiếu giấy; mã câu (A1, E1.1, B1…) trùng với mã trên phiếu để tiện đối chiếu.
-// Muốn sửa câu hỏi: sửa trực tiếp nội dung trong danh sách SECTIONS bên dưới.
+// bộ câu hỏi "Phiếu khảo sát cảm xúc và nhu cầu hỗ trợ tâm lý của học sinh" (bản thử nghiệm)
+// giữ nguyên câu chữ + mã câu (A1, E1.1, B1...) như phiếu giấy cho dễ đối chiếu
+// sửa câu hỏi thì sửa trong SECTIONS bên dưới
 
 export type Answer = string | number | string[];
 export type Answers = Record<string, Answer>;
@@ -8,7 +8,7 @@ export type Answers = Record<string, Answer>;
 type Option = { value: string | number; label: string; short?: string };
 
 export const SCALES = {
-  // Phần 2
+  // phần 2
   agree5: [
     { value: 1, label: "Hoàn toàn không đồng ý", short: "Hoàn toàn không đồng ý" },
     { value: 2, label: "Không đồng ý", short: "Không đồng ý" },
@@ -16,14 +16,14 @@ export const SCALES = {
     { value: 4, label: "Đồng ý", short: "Đồng ý" },
     { value: 5, label: "Hoàn toàn đồng ý", short: "Hoàn toàn đồng ý" },
   ],
-  // Phần 3 – DASS-21
+  // phần 3 - DASS-21
   dass4: [
     { value: 0, label: "Không đúng với tôi chút nào", short: "Không đúng" },
     { value: 1, label: "Đúng phần nào, hoặc thỉnh thoảng", short: "Thỉnh thoảng" },
     { value: 2, label: "Đúng phần nhiều, hoặc khá thường xuyên", short: "Khá thường xuyên" },
     { value: 3, label: "Hoàn toàn đúng, hoặc hầu hết thời gian", short: "Hầu hết thời gian" },
   ],
-  // Phần 4 – 7, 9
+  // phần 4 - 7, 9
   freq5: [
     { value: 1, label: "Không bao giờ", short: "Không bao giờ" },
     { value: 2, label: "Hiếm khi", short: "Hiếm khi" },
@@ -35,7 +35,7 @@ export const SCALES = {
     { value: 1, label: "Có" },
     { value: 0, label: "Không" },
   ],
-  // Phần 8: "Không muốn trả lời" = 9 và được tính như câu trả lời "Có" (theo ghi chú của phiếu).
+  // phần 8: "Không muốn trả lời" = 9, tính như "Có" (theo ghi chú của phiếu)
   safety: [
     { value: 1, label: "Có" },
     { value: 0, label: "Không" },
@@ -167,7 +167,7 @@ export const SECTIONS: Section[] = [
     title: "Cảm xúc của em trong 7 ngày qua",
     intro:
       "Hãy đọc từng câu và chọn 0, 1, 2 hoặc 3 cho biết câu đó đúng với em đến mức nào trong 7 ngày qua. Không có câu trả lời đúng hay sai. Đừng dừng quá lâu ở một câu.",
-    // Thang DASS-21 (Lovibond & Lovibond, 1995). Không hiện tên thang cho học sinh.
+    // DASS-21 (Lovibond & Lovibond, 1995), ko hiện tên thang cho HS
     scale: "dass4",
     groups: [
       {
@@ -365,14 +365,13 @@ export const SECTIONS: Section[] = [
   },
 ];
 
-// ---------- Kiểm tra câu trả lời ----------
+// --- kiểm tra câu trả lời ---
 
 export function visibleQuestions(section: Section, answers: Answers): Question[] {
   return section.groups.flatMap((g) => g.questions).filter((q) => !q.showIf || q.showIf(answers));
 }
 
-// Xóa câu trả lời của các câu điều kiện đang bị ẩn (ví dụ C5 khi C1–C4 đều "Không"),
-// để câu trả lời cũ không còn nằm lại trong phiếu.
+// xóa trả lời của câu điều kiện đang ẩn (vd C5 khi C1-C4 đều "Không")
 export function dropHiddenAnswers(answers: Answers): Answers {
   let next = answers;
   for (const s of SECTIONS)
@@ -388,16 +387,16 @@ export function dropHiddenAnswers(answers: Answers): Answers {
   return next;
 }
 
-// Câu chọn một đáp án là bắt buộc; câu chọn nhiều thì không bắt buộc.
+// câu chọn 1 đáp án thì bắt buộc, chọn nhiều thì ko
 export function missingQuestions(section: Section, answers: Answers): string[] {
   return visibleQuestions(section, answers)
     .filter((q) => q.kind !== "multi" && answers[q.id] === undefined)
     .map((q) => q.id);
 }
 
-// ---------- Chấm điểm ----------
+// --- chấm điểm ---
 
-// DASS-21: điểm mỗi tiểu thang = tổng 7 câu × 2. Ngưỡng theo Lovibond & Lovibond (1995).
+// DASS-21: điểm tiểu thang = tổng 7 câu x 2, ngưỡng theo Lovibond & Lovibond (1995)
 const DASS = {
   depression: { items: [3, 5, 10, 13, 16, 17, 21], cutoffs: [10, 14, 21, 28] },
   anxiety: { items: [2, 4, 7, 9, 15, 19, 20], cutoffs: [8, 10, 15, 20] },
@@ -412,7 +411,7 @@ export const DASS_INFO: Record<DassKey, { name: string; desc: string }> = {
   stress: { name: "Căng thẳng", desc: "cảm giác căng thẳng, khó thư giãn, dễ cáu gắt" },
 };
 
-// 0 = ổn định … 4 = rất cao. Dùng từ ngữ nhẹ nhàng, không dán nhãn bệnh.
+// 0 = ổn định ... 4 = rất cao, dùng từ nhẹ, ko dán nhãn bệnh
 export const LEVEL_LABELS = ["Ổn định", "Hơi cao", "Khá cao", "Cao", "Rất cao"];
 
 export type DassResult = Record<DassKey, { score: number; level: number }>;
@@ -428,15 +427,15 @@ export function scoreDass(answers: Answers): DassResult {
   return result;
 }
 
-// Phần 8: có ít nhất một câu "Có" hoặc "Không muốn trả lời".
-// declinedOnly: không có câu "Có", chỉ có câu "Không muốn trả lời".
+// phần 8: có ít nhất 1 câu "Có" hoặc "Không muốn trả lời"
+// declinedOnly: ko có "Có", chỉ có "Không muốn trả lời"
 export function safetyConcern(answers: Answers): { flagged: boolean; urgent: boolean; declinedOnly: boolean } {
   const saidYes = SAFETY_IDS.some((id) => answers[id] === 1);
   const flagged = saidYes || SAFETY_IDS.some((id) => answers[id] === 9);
   return { flagged, urgent: flagged && answers["C5"] === 1, declinedOnly: flagged && !saidYes };
 }
 
-// Các câu về bạo lực, xâm hại (theo danh sách câu nhạy cảm trong ghi chú của phiếu).
+// câu về bạo lực, xâm hại (theo danh sách câu nhạy cảm trong ghi chú phiếu)
 const PROTECTION_IDS = ["D2.7", "D3.8", "D3.9", "D3.10", "D4.12", "D4.13", "D5.7", "D5.8"];
 
 export function protectionConcern(answers: Answers): boolean {
@@ -456,7 +455,7 @@ function questionText(id: string): string {
   return id;
 }
 
-// Những điều xảy ra "Thường xuyên" hoặc "Rất thường xuyên", nhóm theo lĩnh vực.
+// những việc xảy ra "Thường xuyên" trở lên, gom theo lĩnh vực
 export function worries(answers: Answers): { area: string; items: string[] }[] {
   return AREAS.map(({ name, ids }) => ({
     area: name,
@@ -467,7 +466,7 @@ export function worries(answers: Answers): { area: string; items: string[] }[] {
   })).filter((w) => w.items.length > 0);
 }
 
-// Những điểm tựa (Phần 9) mà học sinh trả lời "Thường xuyên" trở lên.
+// điểm tựa (phần 9) mà HS chọn "Thường xuyên" trở lên
 export function strengths(answers: Answers): string[] {
   return Object.keys(answers)
     .filter((id) => /^D6\./.test(id) && (num(answers, id) ?? 0) >= 4)

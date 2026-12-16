@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MOOD_BY_KEY, type MoodKey } from "@/lib/moods";
 
-// Nhân vật "bánh mochi" tự vẽ bằng SVG cho từng cảm xúc.
+// nhân vật bánh mochi vẽ bằng SVG, mỗi cảm xúc 1 kiểu mặt
 const INK = "#3b3350";
 
 const eyes = {
@@ -118,7 +118,7 @@ const FACES: Record<MoodKey, Face> = {
   },
 };
 
-// `colors` và `accessory` dùng cho các nhân vật trong truyện Mochi (màu riêng, mầm cây, kính, nơ…).
+// colors + accessory dùng cho nhân vật trong truyện (màu riêng, mầm, kính, nơ...)
 export default function MoodBlob({
   mood,
   size = 56,

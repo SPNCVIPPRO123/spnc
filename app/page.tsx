@@ -31,10 +31,10 @@ import { getNews, NEWS_CATEGORIES } from "@/lib/news";
 import { publishedQuickReads } from "@/lib/quickReadData";
 import { siteConfig } from "@/lib/siteConfig";
 
-// Trang chủ có mục "Tin tức mới" nên cũng tự cập nhật mỗi giờ.
+// trang chủ có mục tin tức nên cũng cập nhật mỗi tiếng
 export const revalidate = 3600;
 
-// Nội dung trang chủ — sửa chữ ở đây là trang tự cập nhật.
+// nội dung trang chủ, sửa chữ ở đây
 
 const MOODS = [
   { emoji: "😄", label: "Vui vẻ", message: "Hôm nay mình thấy khá vui!" },
@@ -158,7 +158,7 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* ---------- Hero ---------- */}
+      {/* hero */}
       <section className="hero">
         <div className="hero-bg" aria-hidden="true">
           <span className="blob blob-1" />
@@ -230,7 +230,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- Check-in tâm trạng ---------- */}
+      {/* check-in tâm trạng */}
       <section className="container">
         <div className="mood-card">
           <div>
@@ -250,7 +250,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- Truyện Mochi ---------- */}
+      {/* truyện Mochi */}
       <section className="section section-tinted">
         <div className="container comic-teaser">
           <div>
@@ -268,7 +268,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- Tâm lý học đường là gì ---------- */}
+      {/* tâm lý học đường là gì */}
       <section id="tim-hieu" className="section">
         <div className="container about-grid">
           <div>
@@ -300,7 +300,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- Chủ đề ---------- */}
+      {/* chủ đề */}
       <section id="chu-de" className="section section-tinted">
         <div className="container">
           <div className="section-head">
@@ -325,7 +325,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- 3 cách hỗ trợ ---------- */}
+      {/* 3 cách hỗ trợ */}
       <section className="section">
         <div className="container">
           <div className="section-head">
@@ -369,7 +369,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- Hiểu đúng ---------- */}
+      {/* hiểu đúng */}
       <section className="section section-tinted">
         <div className="container">
           <div className="section-head">
@@ -393,7 +393,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- Tin tức mới ---------- */}
+      {/* tin tức */}
       <section className="section">
         <div className="container">
           <div className="section-head-row">
@@ -417,7 +417,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- Hỏi đáp ---------- */}
+      {/* hỏi đáp */}
       <section id="hoi-dap" className="section section-tinted">
         <div className="container faq-grid">
           <div>
@@ -439,7 +439,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ---------- Khẩn cấp ---------- */}
+      {/* khẩn cấp */}
       <section className="container">
         <div className="sos-band">
           <span className="sos-icon">

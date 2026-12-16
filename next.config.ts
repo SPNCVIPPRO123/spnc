@@ -1,8 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // Khu vực chuyên viên chứa dữ liệu nhạy cảm của học sinh: không lưu bộ nhớ đệm, không cho lập chỉ mục,
-  // không gửi địa chỉ trang sang web khác.
+  // khu CV có dữ liệu nhạy cảm của HS: ko cache, ko index, ko gửi referrer
   async headers() {
     return [
       {
@@ -15,7 +14,7 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Phòng gọi video: không lưu bộ nhớ đệm, không lập chỉ mục, chỉ trang này của web được dùng camera và micro.
+        // phòng gọi video: ko cache, ko index, chỉ trang này được dùng cam + mic
         source: "/goi-video/:path*",
         headers: [
           { key: "Cache-Control", value: "no-store" },

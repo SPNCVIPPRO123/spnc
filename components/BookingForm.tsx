@@ -16,7 +16,7 @@ export default function BookingForm({ days }: { days: BookingDay[] }) {
   const [time, setTime] = useState<string>("");
   const day = days.find((d) => d.date === date);
 
-  // Gửi form mà không để React xóa các ô đã nhập khi báo lỗi.
+  // gửi form mà ko để React xóa mấy ô đã nhập khi báo lỗi
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -130,7 +130,7 @@ export default function BookingForm({ days }: { days: BookingDay[] }) {
 const WEEK_HEAD = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
 const MONTH_NAMES = ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6", "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"];
 
-// Lịch tháng giống Google Calendar: ngày còn giờ trống bấm được, kèm số khung giờ còn trống.
+// lịch tháng kiểu Google Calendar, ngày còn giờ trống mới bấm được
 function MonthCalendar({
   days,
   selected,
@@ -146,7 +146,7 @@ function MonthCalendar({
   const today = days[0]?.date ?? "";
   const [y, m] = month.split("-").map(Number);
   const first = new Date(Date.UTC(y, m - 1, 1));
-  const lead = (first.getUTCDay() + 6) % 7; // số ô trống trước ngày 1 (tuần bắt đầu Thứ Hai)
+  const lead = (first.getUTCDay() + 6) % 7; // số ô trống trước ngày 1 (tuần bắt đầu từ T2)
   const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const cells: (string | null)[] = [
     ...Array<null>(lead).fill(null),

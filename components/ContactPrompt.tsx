@@ -9,12 +9,11 @@ import { CONTACT_MAX } from "@/lib/submission";
 import { supportLevel } from "@/lib/supportLevel";
 import type { Answers } from "@/lib/survey";
 
-// Khung mời học sinh để lại cách liên lạc, hiện ngay sau khi gửi phiếu và xem kết quả.
-// - Nhiều điểm đáng lo (mức đỏ, nhiều mức "Khá cao", cảnh báo an toàn…): nêu nhẹ nhàng các điểm nổi bật và mời để lại
-//   liên lạc để chuyên viên liên hệ sớm.
-// - Còn lại: lời mời nhẹ, không bắt buộc.
-// Cả hai kiểu đều hiện cách liên lạc của phòng tham vấn để em tự chủ động liên hệ.
-// Khi em trả lời "Có" ở câu C5, khung cảnh báo khẩn trên trang kết quả phải được thấy trước, nên khung này không tự bật lên.
+// khung mời HS để lại liên lạc, hiện sau khi gửi phiếu + xem kết quả
+// - nhiều điểm đáng lo (mức đỏ, nhiều mức Khá cao, cảnh báo an toàn...): nêu nhẹ nhàng rồi mời để lại liên lạc
+// - còn lại: mời nhẹ, ko bắt buộc
+// kiểu nào cũng hiện liên lạc phòng tham vấn để HS tự liên hệ
+// HS chọn "Có" ở C5 thì phải thấy cảnh báo khẩn trước, nên khung này ko tự bật
 
 const ASKED_KEY = "khao-sat-da-hoi-lien-lac";
 
@@ -27,7 +26,7 @@ export default function ContactPrompt({ answers, urgent }: { answers: Answers; u
   const [state, setState] = useState<"idle" | "sending" | "error">("idle");
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  // Tự bật khung một lần cho mỗi phiếu, khi em chưa để lại liên lạc.
+  // tự bật 1 lần mỗi phiếu nếu chưa để lại liên lạc
   useEffect(() => {
     if (!sent || sent.contact || urgent) return;
     try {
@@ -36,7 +35,7 @@ export default function ContactPrompt({ answers, urgent }: { answers: Answers; u
     } catch {}
     const t = setTimeout(() => dialogRef.current?.showModal(), 600);
     return () => clearTimeout(t);
-    // Chỉ chạy khi mở trang kết quả.
+    // chỉ chạy lúc mở trang kết quả
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -201,7 +200,7 @@ export default function ContactPrompt({ answers, urgent }: { answers: Answers; u
         className={`contact-dialog ${high ? "is-high" : ""}`}
         aria-label="Để lại thông tin liên lạc"
         onClick={(e) => {
-          // Bấm ra ngoài khung thì đóng.
+          // bấm ra ngoài thì đóng
           if (e.target === dialogRef.current) close();
         }}
       >

@@ -20,8 +20,8 @@ import {
 
 type Step = "intro" | "declined" | "submit" | "results" | number;
 
-// Câu trả lời đang làm dở được lưu tạm trong tab trình duyệt đang mở (mất khi đóng tab).
-// Phiếu chỉ được gửi tới chuyên viên khi em bấm gửi ở bước cuối (components/SurveySubmit.tsx).
+// bài đang làm dở lưu tạm trong tab (đóng tab là mất)
+// chỉ gửi cho CV khi HS bấm gửi ở bước cuối (SurveySubmit.tsx)
 const STORAGE_KEY = "khao-sat-nhanh-v1";
 
 function loadSaved(): { step: Step; answers: Answers } | null {
@@ -37,7 +37,7 @@ function save(step: Step, answers: Answers) {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ step, answers }));
   } catch {
-    // Trình duyệt chặn lưu tạm: vẫn làm khảo sát bình thường.
+    // trình duyệt chặn lưu tạm thì thôi, vẫn làm bình thường
   }
 }
 

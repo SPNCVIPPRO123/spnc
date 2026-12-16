@@ -21,11 +21,11 @@ export default function SiteHeader() {
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
 
-  // Ai đang đăng nhập (học sinh: biệt danh; chuyên viên: true). Hỏi lại máy chủ mỗi khi chuyển trang,
-  // vì đăng nhập và đăng xuất đều chuyển sang trang khác.
+  // ai đang đăng nhập (HS: biệt danh, CV: true), hỏi lại server mỗi lần chuyển trang
+  // vì đăng nhập/đăng xuất đều chuyển trang
   const [session, setSession] = useState<{ student: string | null; staff: boolean } | null>(null);
 
-  // Đóng menu điện thoại khi chuyển trang.
+  // chuyển trang thì đóng menu điện thoại
   useEffect(() => setMenuOpen(false), [pathname]);
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export default function SiteHeader() {
   function onLogout() {
     setMenuOpen(false);
     setSession(null);
-    // Máy dùng chung: xóa luôn câu trả lời khảo sát còn lưu tạm trong tab.
+    // máy dùng chung: xóa luôn bài khảo sát đang lưu tạm trong tab
     try {
       for (const key of Object.keys(sessionStorage)) if (key.startsWith("khao-sat")) sessionStorage.removeItem(key);
     } catch {}

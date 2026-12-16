@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-// Đếm ngược đến giờ mở phòng, đến giờ (hoặc khi chuyên viên mở phòng sớm) thì tự tải lại trang.
+// đếm ngược tới giờ mở phòng, tới giờ (hoặc CV mở sớm) thì tự tải lại
 export default function CallCountdown({ opensAt }: { opensAt: number }) {
   const router = useRouter();
   const [left, setLeft] = useState<number | null>(null);
@@ -15,7 +15,7 @@ export default function CallCountdown({ opensAt }: { opensAt: number }) {
     };
     tick();
     const t = setInterval(tick, 1000);
-    // Chuyên viên có thể mở phòng sớm: cứ 10 giây hỏi lại một lần.
+    // CV có thể mở sớm nên 10s hỏi lại 1 lần
     const r = setInterval(() => router.refresh(), 10_000);
     return () => {
       clearInterval(t);

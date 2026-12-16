@@ -7,8 +7,8 @@ import { ARTICLE_MAX, cleanCards, type QuickRead } from "@/lib/quickRead";
 import { listQuickReads, removeQuickRead, saveDraft, setPublished, updateCards } from "@/lib/quickReadData";
 import { isStaff } from "@/lib/staffAuth";
 
-// Thao tác của chuyên viên ở trang /chuyen-vien/doc-nhanh. Mọi thao tác đều kiểm tra phiên đăng nhập chuyên viên,
-// vì nội dung bài do trình duyệt gửi lên: chỉ người được tin cậy mới được tạo thẻ hiện cho học sinh.
+// thao tác ở /chuyen-vien/doc-nhanh. nội dung bài do trình duyệt gửi lên nên phải check đăng nhập CV,
+// ko thì ai cũng tạo được thẻ giả hiện cho HS
 
 export type QuickReadResult = { ok: true; items: QuickRead[] } | { ok: false; error: string };
 

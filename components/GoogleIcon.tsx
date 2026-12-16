@@ -1,4 +1,4 @@
-// Logo chữ G của Google (dùng trên nút đăng nhập bằng Google).
+// logo G của Google cho nút đăng nhập
 export default function GoogleIcon({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">

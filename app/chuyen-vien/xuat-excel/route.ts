@@ -8,9 +8,9 @@ import { buildXlsx } from "@/lib/xlsx";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// File Excel tổng hợp cho chuyên viên: ai để lại liên lạc, mức độ cần hỗ trợ và các điểm nổi bật.
-// /chuyen-vien/xuat-excel            → chỉ phiếu có để lại liên lạc
-// /chuyen-vien/xuat-excel?loai=tat-ca → mọi phiếu
+// file Excel cho CV: ai để lại liên lạc, mức cần hỗ trợ, điểm nổi bật
+// /chuyen-vien/xuat-excel             -> chỉ phiếu có liên lạc
+// /chuyen-vien/xuat-excel?loai=tat-ca -> tất cả
 
 const TZ = "Asia/Ho_Chi_Minh";
 
@@ -67,7 +67,7 @@ export async function GET(req: Request) {
     ];
   });
 
-  // Ưu tiên: khẩn cấp → cần liên hệ sớm → bình thường; cùng mức thì phiếu mới trước.
+  // khẩn cấp -> cần liên hệ sớm -> bình thường, cùng mức thì phiếu mới trước
   const rank = (v: string) => (v === "Khẩn cấp" ? 0 : v === "Cần liên hệ sớm" ? 1 : 2);
   data.sort((a, b) => rank(a[0]) - rank(b[0]));
 

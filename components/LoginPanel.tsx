@@ -58,7 +58,7 @@ export default function LoginPanel({
   );
 }
 
-// Đăng nhập hoặc tạo tài khoản bằng Google: thẻ <a> thường để trình duyệt chuyển hẳn sang trang của Google.
+// đăng nhập Google: dùng <a> thường để chuyển hẳn sang trang Google
 function GoogleButton({ next }: { next?: string }) {
   const href = `/api/dang-nhap-google${next ? `?next=${encodeURIComponent(next)}` : ""}`;
   return (
@@ -74,7 +74,7 @@ function GoogleButton({ next }: { next?: string }) {
   );
 }
 
-// Gửi form mà không để React tự xóa các ô đã nhập, để khi báo lỗi em chỉ cần sửa chỗ sai.
+// gửi form mà ko để React xóa mấy ô đã nhập, báo lỗi thì chỉ sửa chỗ sai
 function useLoginAction(fn: (prev: FormState, form: FormData) => Promise<FormState>) {
   const [state, action, pending] = useActionState<FormState, FormData>(fn, {});
   function onSubmit(e: FormEvent<HTMLFormElement>) {

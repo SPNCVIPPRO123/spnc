@@ -7,8 +7,8 @@ import { siteConfig } from "@/lib/siteConfig";
 import { CONTACT_MAX, wantsContact } from "@/lib/submission";
 import type { Answers } from "@/lib/survey";
 
-// Bước cuối của phiếu: gửi câu trả lời tới chuyên viên tư vấn của trường (lưu ở máy chủ, xem tại /chuyen-vien).
-// Mã phiếu và mã sửa được giữ tạm trong tab để nếu em "Xem lại câu trả lời" rồi gửi lại thì phiếu cũ được cập nhật.
+// bước cuối: gửi phiếu cho CV (lưu ở server, xem ở /chuyen-vien)
+// giữ mã phiếu + mã sửa trong tab để "Xem lại câu trả lời" rồi gửi lại thì cập nhật phiếu cũ
 
 const SENT_KEY = "khao-sat-da-gui-v1";
 
@@ -23,7 +23,7 @@ export function loadSent(): Sent | null {
   }
 }
 
-// Ghi lại liên lạc học sinh vừa để lại ở khung mời sau kết quả, để lần "Xem lại câu trả lời" sau vẫn thấy.
+// ghi lại liên lạc vừa để lại, lần "Xem lại" sau vẫn thấy
 export function saveSentContact(contact: string) {
   const sent = loadSent();
   if (!sent) return;

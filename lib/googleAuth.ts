@@ -3,10 +3,10 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { ensureSchema, sql } from "@/lib/db";
 import { createStudent, type Student } from "@/lib/studentAuth";
 
-// Đăng nhập bằng Google cho học sinh (OAuth 2.0 + PKCE), để lấy lại tài khoản khi quên mật khẩu.
-// Chỉ xin phạm vi "openid": Google chỉ cho biết một mã số tài khoản, KHÔNG cho email, tên hay ảnh.
-// Web lưu mã số đó đã băm (SHA-256), nên chuyên viên và cả cơ sở dữ liệu cũng không biết đó là Gmail nào.
-// Cài đặt: GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET trên Vercel (xem README).
+// đăng nhập Google cho HS (OAuth 2.0 + PKCE), chủ yếu để lấy lại tk khi quên mật khẩu
+// chỉ xin scope "openid" -> Google chỉ trả 1 mã số, ko có email/tên/ảnh
+// mã số đó băm SHA-256 rồi mới lưu nên ko ai biết là Gmail nào
+// cần GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET trên Vercel
 
 export const OAUTH_COOKIE = "gg_oauth";
 export const OAUTH_COOKIE_PATH = "/api/dang-nhap-google";
@@ -21,12 +21,12 @@ const b64url = (buf: Buffer) => buf.toString("base64url");
 export const randomToken = () => b64url(randomBytes(32));
 export const pkceChallenge = (verifier: string) => b64url(createHash("sha256").update(verifier).digest());
 
-// Địa chỉ gốc của web (đặt SITE_URL nếu dùng tên miền riêng), dùng cho địa chỉ Google gọi lại.
+// địa chỉ gốc của web (có tên miền riêng thì đặt SITE_URL)
 export function siteOrigin(req: Request): string {
   return process.env.SITE_URL?.replace(/\/+$/, "") || new URL(req.url).origin;
 }
 
-// Chỉ nhận đường dẫn nội bộ của web.
+// chỉ nhận link nội bộ
 export function safeNext(raw: string | null): string {
   return raw && /^\/(?!\/)[\w\-/]*$/.test(raw) ? raw : "/tai-khoan";
 }
@@ -49,7 +49,7 @@ export function authorizeUrl(origin: string, state: string, verifier: string): s
   return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
 }
 
-// Đổi mã Google trả về lấy mã số tài khoản (sub), rồi băm lại. Trả về null nếu có gì không hợp lệ.
+// đổi code lấy sub rồi băm, lỗi gì thì trả null
 export async function exchangeCode(origin: string, code: string, verifier: string): Promise<string | null> {
   const clientId = process.env.GOOGLE_CLIENT_ID ?? "";
   const res = await fetch("https://oauth2.googleapis.com/token", {
@@ -70,7 +70,7 @@ export async function exchangeCode(origin: string, code: string, verifier: strin
     return null;
   }
   const { id_token } = (await res.json()) as { id_token?: string };
-  // id_token nhận trực tiếp từ Google qua HTTPS nên không cần kiểm tra chữ ký; vẫn kiểm tra người nhận, nơi cấp và hạn dùng.
+  // id_token lấy thẳng từ Google qua HTTPS nên ko cần check chữ ký, chỉ check aud, iss, exp
   const payload = id_token?.split(".")[1];
   if (!payload) return null;
   let claims: { iss?: string; aud?: string; sub?: string; exp?: number };
@@ -84,7 +84,7 @@ export async function exchangeCode(origin: string, code: string, verifier: strin
   return createHash("sha256").update(`google:${claims.sub}`).digest("hex");
 }
 
-// Phiếu tạm "đã đăng nhập Google nhưng chưa có tài khoản", ký bằng GOOGLE_CLIENT_SECRET, hết hạn sau 15 phút.
+// phiếu tạm "đã đăng nhập Google nhưng chưa có tk", ký bằng client secret, hết hạn sau 15 phút
 function pendingSig(subHash: string, expires: number) {
   return createHmac("sha256", `gg-pending:${process.env.GOOGLE_CLIENT_SECRET ?? ""}`).update(`${subHash}.${expires}`).digest("base64url");
 }
@@ -104,7 +104,7 @@ export function readPending(value: string | undefined): string | null {
   return expected.length === given.length && timingSafeEqual(expected, given) ? subHash : null;
 }
 
-// ---------- Liên kết tài khoản ----------
+// --- liên kết tài khoản ---
 
 let ready: Promise<void> | null = null;
 
@@ -141,7 +141,7 @@ export async function isGoogleLinked(studentId: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-// "linked": đã liên kết; "other": Gmail này đang gắn với tài khoản khác; "has": tài khoản này đã gắn với Gmail khác.
+// linked: đã liên kết | other: Gmail này gắn với tk khác | has: tk này đã gắn Gmail khác
 export async function linkGoogle(studentId: string, subHash: string): Promise<"linked" | "other" | "has"> {
   const q = await db();
   const owner = await q`SELECT student_id FROM student_google_links WHERE google_sub_hash = ${subHash}`;
@@ -151,7 +151,7 @@ export async function linkGoogle(studentId: string, subHash: string): Promise<"l
   return "linked";
 }
 
-// Tài khoản mới chỉ đăng nhập bằng Google: tên đăng nhập tự đặt (gg_…), mật khẩu ngẫu nhiên không ai biết.
+// tk tạo bằng Google: username tự đặt gg_..., mật khẩu random
 export const GOOGLE_USERNAME_PREFIX = "gg_";
 
 export async function createGoogleStudent(nickname: string, subHash: string): Promise<Student | "other"> {

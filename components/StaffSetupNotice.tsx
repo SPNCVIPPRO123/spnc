@@ -2,7 +2,7 @@ import { hasDatabase } from "@/lib/db";
 import { isStaffConfigured, MIN_PASSWORD_LENGTH } from "@/lib/staffAuth";
 
 export default function StaffSetupNotice() {
-  // Hướng dẫn cài đặt chi tiết (DATABASE_URL, STAFF_PASSWORD) nằm trong README, không hiện ra giao diện.
+  // cách cài DATABASE_URL, STAFF_PASSWORD ghi trong README, ko hiện ra đây
   return (
     <div className="survey-card">
       <h1>Khu vực chuyên viên chưa được cài đặt</h1>

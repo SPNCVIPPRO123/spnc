@@ -4,13 +4,13 @@ import type { NewsItem } from "@/lib/news";
 import { NEWS_SOURCE } from "@/lib/news";
 import type { QuickCard } from "@/lib/quickRead";
 
-// `quick`: thẻ "Đọc nhanh" của bài (nếu chuyên viên đã đăng). Nút Đọc nhanh nằm ngoài thẻ <a> để không lồng nút trong link.
+// quick: thẻ Đọc nhanh của bài (nếu đã đăng), nút để ngoài <a> cho khỏi lồng nút trong link
 export default function NewsCard({ item, quick }: { item: NewsItem; quick?: QuickCard[] }) {
   const card = (
     <a className="news-card" href={item.link} target="_blank" rel="noopener noreferrer">
       <div className="news-thumb">
         {item.image ? (
-          // Ảnh lấy trực tiếp từ trang nguồn.
+          // ảnh lấy thẳng từ trang nguồn
           <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
         ) : (
           <span className="news-thumb-empty" aria-hidden="true">

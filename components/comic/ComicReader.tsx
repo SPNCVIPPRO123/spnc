@@ -8,7 +8,7 @@ import ComicPanel from "@/components/comic/ComicPanel";
 import { siteConfig } from "@/lib/siteConfig";
 import type { Story } from "@/lib/comics";
 
-// Đi theo các đoạn nối tiếp (next) cho tới khi gặp đoạn có lựa chọn hoặc hết truyện.
+// đi theo next tới khi gặp đoạn có lựa chọn hoặc hết truyện
 function follow(story: Story, id: string): string[] {
   const ids: string[] = [];
   let cur: string | undefined = id;

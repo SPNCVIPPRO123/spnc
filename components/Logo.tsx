@@ -1,4 +1,4 @@
-// Logo: mầm cây non trong bong bóng trò chuyện — "lắng nghe" và "lớn lên".
+// logo: mầm cây trong bong bóng chat ("lắng nghe" + "lớn lên")
 export function LogoMark({ size = 36 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">

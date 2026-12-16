@@ -1,33 +1,33 @@
-// Cấu hình lịch hẹn tư vấn. Muốn đổi ngày, khung giờ (ví dụ bỏ buổi tối) thì chỉ cần sửa ở đây.
-// File này dùng chung cho trình duyệt và máy chủ, nên không được chứa dữ liệu bí mật.
-// Đây là sản phẩm nghiên cứu: địa điểm, khung giờ đều là giả định, sửa lại khi dùng thật.
+// cấu hình lịch hẹn, muốn đổi ngày/khung giờ thì sửa ở đây
+// file này client cũng dùng nên đừng để gì bí mật
+// địa điểm + giờ đang để tạm, chạy thật nhớ sửa lại
 
 import { siteConfig } from "@/lib/siteConfig";
 
 export const BOOKING = {
-  // Học sinh được đặt trước tối đa bao nhiêu ngày.
+  // đặt trước tối đa mấy ngày
   daysAhead: 14,
-  // Phải đặt trước giờ hẹn ít nhất bao nhiêu giờ.
+  // phải đặt trước giờ hẹn ít nhất mấy tiếng
   minHoursBefore: 2,
-  // Các ngày trong tuần có tư vấn: 0 = Chủ nhật, 1 = Thứ Hai, ..., 6 = Thứ Bảy.
+  // 0 = CN, 1 = T2, ..., 6 = T7
   weekdays: [1, 2, 3, 4, 5, 6] as number[],
-  // Giờ bắt đầu của từng khung (giờ Việt Nam). Mỗi buổi kéo dài durationMinutes phút.
-  // Các khung từ 18:00 trở đi là buổi tối: tạm mở để học sinh đặt, chờ hỏi lại các chuyên viên.
+  // giờ bắt đầu mỗi khung (giờ VN), mỗi buổi dài durationMinutes phút
+  // từ 18h là buổi tối, đang mở tạm, chờ hỏi lại các cô
   slots: ["07:30", "08:30", "09:30", "10:30", "13:30", "14:30", "15:30", "16:30", "18:30", "19:30", "20:30"],
   durationMinutes: 45,
-  // Mỗi khung giờ nhận tối đa bao nhiêu lịch (bằng số chuyên viên trực cùng lúc).
+  // mỗi khung nhận tối đa mấy lịch (= số CV trực cùng lúc)
   perSlot: 1,
-  // Mỗi học sinh có tối đa bao nhiêu lịch đang chờ hoặc đã xác nhận cùng lúc.
+  // mỗi HS giữ tối đa mấy lịch cùng lúc (đang chờ + đã xác nhận)
   maxActivePerStudent: 2,
-  // Nơi gặp trực tiếp (giả định, lấy từ lib/siteConfig.ts).
+  // địa điểm tạm, lấy từ siteConfig
   offlinePlace: siteConfig.counselingRoom,
 };
 
 export type Mode = "online" | "offline";
 export const MODE_LABELS: Record<Mode, string> = { online: "Trực tuyến", offline: "Gặp trực tiếp" };
 
-// cho = chờ chuyên viên xác nhận; xac-nhan = đã xác nhận; xong = đã tư vấn;
-// huy = chuyên viên hủy; hs-huy = học sinh tự hủy.
+// cho: chờ CV xác nhận | xac-nhan: đã xác nhận | xong: đã tư vấn
+// huy: CV hủy | hs-huy: HS tự hủy
 export type AppointmentStatus = "cho" | "xac-nhan" | "xong" | "huy" | "hs-huy";
 export const STATUS_LABELS: Record<AppointmentStatus, string> = {
   cho: "Chờ xác nhận",
@@ -42,7 +42,7 @@ export const NOTE_MAX = 500;
 export const CONTACT_MAX = 120;
 export const STAFF_NOTE_MAX = 500;
 
-// Việt Nam dùng UTC+7 quanh năm (không đổi giờ mùa hè).
+// VN là UTC+7, ko đổi giờ
 const VN_OFFSET_MS = 7 * 3600_000;
 const WEEKDAY_NAMES = ["Chủ nhật", "Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy"];
 
@@ -78,7 +78,7 @@ export function slotRange(time: string): string {
   return `${time} – ${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
 }
 
-// Các ngày và khung giờ còn đặt được, tính từ bây giờ.
+// các ngày + khung giờ còn đặt được tính từ bây giờ
 export function bookableDays(now = Date.now()): { date: string; times: string[] }[] {
   const earliest = now + BOOKING.minHoursBefore * 3600_000;
   const today = vnToday(now);
@@ -96,14 +96,13 @@ export function isBookable(date: string, time: string, now = Date.now()): boolea
   return bookableDays(now).some((d) => d.date === date && d.times.includes(time));
 }
 
-// Hiện ngày giờ của một lịch hẹn theo giờ Việt Nam, ví dụ "Thứ Hai, 10/11 · 18:30 – 19:15".
+// vd "Thứ Hai, 10/11 · 18:30 – 19:15"
 export function formatSlot(startsAt: string | Date): string {
   const vn = new Date(new Date(startsAt).getTime() + VN_OFFSET_MS).toISOString();
   return `${dayLabel(vn.slice(0, 10))} · ${slotRange(vn.slice(11, 16))}`;
 }
 
-// Đường link mở Google Calendar với sự kiện điền sẵn, để học sinh tự thêm lịch hẹn vào lịch của mình.
-// Không cần đăng nhập hay khóa API: Google chỉ mở trang tạo sự kiện, học sinh bấm Lưu.
+// link mở Google Calendar điền sẵn sự kiện, HS tự bấm Lưu (ko cần đăng nhập hay key gì)
 export function googleCalendarUrl(startsAt: string | Date, mode: Mode, staffNote?: string | null): string {
   const start = new Date(startsAt);
   const end = new Date(start.getTime() + BOOKING.durationMinutes * 60_000);

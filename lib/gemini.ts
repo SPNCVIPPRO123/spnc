@@ -2,10 +2,9 @@ import "server-only";
 import { MOODS } from "@/lib/moods";
 import { ARTICLE_MAX, CARD_MAX, CARD_MIN, cleanCards, type QuickCard } from "@/lib/quickRead";
 
-// Gọi Gemini (Google) để viết nháp thẻ "Đọc nhanh" từ một bài tin tức CÔNG KHAI của Bộ GD&ĐT.
-// Chỉ dùng cho nội dung công khai: không bao giờ gửi tin nhắn, phiếu khảo sát hay thông tin của học sinh qua đây
-// (với gói miễn phí, Google có thể dùng dữ liệu gửi lên và nhân viên của họ có thể đọc).
-// Khóa đặt ở biến môi trường GEMINI_API_KEY trên Vercel; GEMINI_MODEL để đổi model (mặc định gemini-flash-latest).
+// gọi Gemini viết nháp thẻ Đọc nhanh từ bài báo công khai của Bộ
+// LƯU Ý: ko gửi tin nhắn, phiếu hay bất cứ gì của HS qua đây (gói free thì Google được xem dữ liệu gửi lên)
+// key: GEMINI_API_KEY trên Vercel, đổi model thì đặt GEMINI_MODEL (mặc định gemini-flash-latest)
 
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 

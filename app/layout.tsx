@@ -7,7 +7,7 @@ import SiteHeader from "@/components/SiteHeader";
 import { siteConfig } from "@/lib/siteConfig";
 import "./globals.css";
 
-// Phông chữ thiết kế riêng cho tiếng Việt, hiển thị dấu đẹp và rõ.
+// font Be Vietnam Pro, dấu tiếng Việt hiện đẹp
 const font = Be_Vietnam_Pro({
   subsets: ["vietnamese", "latin"],
   weight: ["400", "500", "600", "700", "800"],

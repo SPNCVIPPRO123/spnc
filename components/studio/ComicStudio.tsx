@@ -35,7 +35,7 @@ type Drop = { kind: "actor"; who: CharacterKey } | { kind: "bubble"; bubble: "sa
 
 const DND_TYPE = "application/x-mochi";
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(v * 10) / 10));
-const actorHeight = (scale = 1) => (ACTOR_WIDTH * scale * 0.84) / 0.75; // khung 4:3, nhân vật 100×84
+const actorHeight = (scale = 1) => (ACTOR_WIDTH * scale * 0.84) / 0.75; // khung 4:3, nhân vật 100x84
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
 
 function panelsOf(s: StudioStory, sec: Sec): Panel[] {
@@ -94,7 +94,7 @@ export default function ComicStudio({
     setSel(null);
   }
 
-  // Kéo nhân vật, bong bóng trong khung (chuột hoặc ngón tay).
+  // kéo nhân vật/bong bóng trong khung (chuột hoặc tay)
   useEffect(() => {
     function move(e: PointerEvent) {
       const d = drag.current;
@@ -136,7 +136,7 @@ export default function ComicStudio({
     };
   }, []);
 
-  // Nhắc lưu trước khi rời trang.
+  // chưa lưu mà rời trang thì nhắc
   useEffect(() => {
     const warn = (e: BeforeUnloadEvent) => {
       if (dirty) e.preventDefault();
@@ -145,7 +145,7 @@ export default function ComicStudio({
     return () => window.removeEventListener("beforeunload", warn);
   }, [dirty]);
 
-  // Phím Delete xóa mảnh đang chọn.
+  // bấm Delete xóa mảnh đang chọn
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
@@ -169,7 +169,7 @@ export default function ComicStudio({
     drag.current = { sec, pi, type, index, sx: e.clientX, sy: e.clientY, ox: el.x ?? 0, oy: el.y ?? 0, rect };
   }
 
-  // ---------- Thêm mảnh ghép ----------
+  // --- thêm mảnh ---
   function addActor(who: CharacterKey, cx?: number, cy?: number) {
     if (!panel) return;
     if ((panel.actors?.length ?? 0) >= LIMITS.actors) return setMsg({ ok: false, text: `Mỗi khung tối đa ${LIMITS.actors} nhân vật.` });
@@ -245,7 +245,7 @@ export default function ComicStudio({
     e.dataTransfer.effectAllowed = "copy";
   };
 
-  // ---------- Khung truyện ----------
+  // --- khung ---
   function addPanel() {
     if (panels.length >= LIMITS.panels) return setMsg({ ok: false, text: `Mỗi phần tối đa ${LIMITS.panels} khung.` });
     const scene = panel?.scene ?? "lop-hoc";
@@ -281,7 +281,7 @@ export default function ComicStudio({
     setPi(to);
   }
 
-  // ---------- Lựa chọn ở ngã rẽ ----------
+  // --- lựa chọn ở ngã rẽ ---
   function addOption() {
     if (story.options.length >= LIMITS.options) return;
     update((s) => ({ ...s, options: [...s.options, { label: "", good: true, panels: [] }] }));
@@ -294,7 +294,7 @@ export default function ComicStudio({
   const setOption = (i: number, patch: Partial<StudioStory["options"][number]>) =>
     update((s) => ({ ...s, options: s.options.map((o, j) => (j === i ? { ...o, ...patch } : o)) }));
 
-  // ---------- Lưu, đăng ----------
+  // --- lưu, đăng ---
   async function run(task: () => Promise<ComicResult>, okText: string) {
     setBusy(true);
     try {
@@ -317,7 +317,7 @@ export default function ComicStudio({
 
   return (
     <div className="studio">
-      {/* Thanh trên cùng */}
+      {/* thanh trên */}
       <div className="studio-top">
         <a href="/chuyen-vien/truyen" className="link-button staff-back">
           <ArrowLeft size={16} aria-hidden="true" /> Danh sách truyện
@@ -362,7 +362,7 @@ export default function ComicStudio({
       )}
 
       <div className="studio-body">
-        {/* Cột trái: thông tin truyện và các phần */}
+        {/* cột trái: thông tin truyện + các phần */}
         <aside className="studio-side">
           <h2>Thông tin truyện</h2>
           <label>
@@ -447,7 +447,7 @@ export default function ComicStudio({
           </label>
         </aside>
 
-        {/* Vùng chính: các khung của phần đang chọn */}
+        {/* các khung của phần đang chọn */}
         <section className="studio-main">
           <div className="studio-strip-head">
             <h2>{secName(story, sec)}</h2>
@@ -509,7 +509,7 @@ export default function ComicStudio({
             </p>
           ) : (
             <div className="studio-editor">
-              {/* Kho mảnh ghép */}
+              {/* kho mảnh ghép */}
               <div className="studio-palette">
                 <p className="studio-sec-label">Phông nền</p>
                 <div className="studio-scenes">
@@ -548,13 +548,13 @@ export default function ComicStudio({
                 </div>
               </div>
 
-              {/* Khung đang làm */}
+              {/* khung đang làm */}
               <div className="studio-canvas" onDragOver={(e) => e.preventDefault()} onDrop={onDrop} onPointerDown={() => setSel(null)}>
                 <ComicPanel panel={panel} edit={{ selected: sel, onGrab, artRef }} />
                 <p className="survey-muted small">Kéo nhân vật, bong bóng để đổi chỗ. Bấm vào để chọn và sửa ở cột bên phải.</p>
               </div>
 
-              {/* Thuộc tính */}
+              {/* thuộc tính */}
               <div className="studio-props">
                 {actor ? (
                   <>

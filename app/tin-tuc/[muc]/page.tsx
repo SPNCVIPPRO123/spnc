@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import NewsPage from "@/components/NewsPage";
 import { NEWS_CATEGORIES } from "@/lib/news";
 
-// Tự động lấy tin mới mỗi giờ (giữ bằng NEWS_REVALIDATE_SECONDS trong lib/news.ts).
+// cập nhật mỗi tiếng (đổi ở NEWS_REVALIDATE_SECONDS trong lib/news.ts)
 export const revalidate = 3600;
 export const dynamicParams = false;
 

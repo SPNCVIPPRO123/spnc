@@ -34,7 +34,7 @@ export type FormState = { error?: string };
 const TOO_MANY = "Bạn đã nhập sai quá nhiều lần. Hãy thử lại sau 15 phút.";
 const NO_DB = "Trang web chưa được kết nối cơ sở dữ liệu.";
 
-// Nơi chuyển tới sau khi học sinh đăng nhập: chỉ nhận đường dẫn nội bộ của web.
+// trang chuyển tới sau khi đăng nhập, chỉ nhận link nội bộ
 function nextPath(form: FormData): string {
   const next = form.get("next");
   return typeof next === "string" && /^\/(?!\/)[\w\-/]*$/.test(next) ? next : "/tai-khoan";
@@ -64,8 +64,8 @@ export async function staffLogin(_prev: FormState, form: FormData): Promise<Form
 
 export async function studentLogin(_prev: FormState, form: FormData): Promise<FormState> {
   if (!hasDatabase()) return { error: NO_DB };
-  // Cả lớp có thể dùng chung một địa chỉ IP của trường, nên đếm lần sai theo IP + tài khoản.
-  // Không kiểm tra định dạng khi đăng nhập: tài khoản tạo trước khi có ô "Tài khoản" dùng biệt danh (có dấu) làm tên đăng nhập.
+  // cả lớp có thể chung 1 IP trường nên đếm lần sai theo IP + tk
+  // ko check định dạng ở đây vì tk tạo trước khi có ô "Tài khoản" dùng biệt danh có dấu làm username
   const raw = form.get("username");
   const username = typeof raw === "string" && raw.trim().length > 0 && raw.length <= 60 ? raw.trim() : null;
   const key = `hs:${await clientIp()}:${username?.toLowerCase()}`;
@@ -84,7 +84,7 @@ export async function studentLogin(_prev: FormState, form: FormData): Promise<Fo
 export async function studentRegister(_prev: FormState, form: FormData): Promise<FormState> {
   if (!hasDatabase()) return { error: NO_DB };
   const key = `dk:${await clientIp()}`;
-  // Tối đa 40 tài khoản mới mỗi 15 phút từ một IP (đủ cho một lớp dùng chung mạng trường).
+  // tối đa 40 tk mới / 15 phút / IP (đủ cho 1 lớp dùng chung mạng trường)
   if (isLoginBlocked(key, 40)) return { error: "Có quá nhiều tài khoản vừa được tạo từ mạng này. Hãy thử lại sau 15 phút." };
 
   const username = cleanUsername(form.get("username"));
@@ -92,7 +92,7 @@ export async function studentRegister(_prev: FormState, form: FormData): Promise
     return {
       error: `Tài khoản cần dài ${USERNAME_MIN}–${USERNAME_MAX} ký tự, viết liền, không dấu, chỉ dùng chữ, số và dấu _ . -`,
     };
-  // "gg_…" dành cho tài khoản tạo bằng Google.
+  // "gg_..." để dành cho tk tạo bằng Google
   if (username.toLowerCase().startsWith(GOOGLE_USERNAME_PREFIX))
     return { error: `Tài khoản không được bắt đầu bằng “${GOOGLE_USERNAME_PREFIX}”. Em chọn tên khác nhé.` };
   const nickname = cleanNickname(form.get("nickname"));
@@ -105,7 +105,7 @@ export async function studentRegister(_prev: FormState, form: FormData): Promise
     return { error: `Mật khẩu cần có ít nhất ${STUDENT_PASSWORD_MIN} ký tự.` };
   if (password !== form.get("password2")) return { error: "Hai lần nhập mật khẩu chưa giống nhau." };
 
-  // Đếm mọi lần tạo tài khoản, để một máy không tạo hàng loạt tài khoản.
+  // đếm mọi lần tạo tk để 1 máy ko tạo hàng loạt
   recordLoginFailure(key);
   const student = await createStudent(username, nickname, password);
   if (student === "taken") return { error: "Tài khoản này đã có người dùng. Em chọn tên tài khoản khác nhé." };
@@ -113,7 +113,7 @@ export async function studentRegister(_prev: FormState, form: FormData): Promise
   redirect(nextPath(form));
 }
 
-// Lần đầu đăng nhập bằng Google: học sinh chọn biệt danh để tạo tài khoản (không cần tên đăng nhập hay mật khẩu).
+// lần đầu đăng nhập Google: chọn biệt danh để tạo tk (ko cần username/mật khẩu)
 export async function googleRegister(_prev: FormState, form: FormData): Promise<FormState> {
   if (!hasDatabase()) return { error: NO_DB };
   const jar = await cookies();
@@ -130,7 +130,7 @@ export async function googleRegister(_prev: FormState, form: FormData): Promise<
 
   recordLoginFailure(key);
   let student = await createGoogleStudent(nickname, subHash);
-  // Hai tab cùng tạo một lúc: Gmail đã được gắn ở tab kia, nên đăng nhập vào tài khoản đó.
+  // 2 tab cùng tạo 1 lúc: tab kia gắn Gmail rồi thì đăng nhập vào tk đó luôn
   if (student === "other") {
     const existing = await studentByGoogle(subHash);
     if (!existing) return { error: "Có lỗi xảy ra, em thử đăng nhập bằng Google lại nhé." };
@@ -146,7 +146,7 @@ export async function studentLogout() {
   redirect("/dang-nhap");
 }
 
-// Nút "Đăng xuất" trên menu: thoát cả tài khoản học sinh lẫn khu chuyên viên (máy dùng chung ở trường).
+// nút Đăng xuất trên menu: thoát cả tk HS lẫn khu CV (máy trường dùng chung)
 export async function logoutEverywhere() {
   await endSession();
   await clearStaffCookie();

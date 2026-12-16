@@ -37,7 +37,7 @@ export async function updateAppointment(form: FormData) {
   redirect(`/chuyen-vien/lich-hen${/^[a-z-]+$/.test(back) ? `?loc=${back}` : ""}`);
 }
 
-// Mở phòng gọi video ngay (không chờ giờ hẹn), rồi vào phòng luôn.
+// mở phòng gọi ngay ko chờ giờ hẹn, rồi vào phòng luôn
 export async function openCallNowAction(form: FormData) {
   if (!(await isStaff())) redirect("/chuyen-vien");
   const id = String(form.get("id") ?? "");

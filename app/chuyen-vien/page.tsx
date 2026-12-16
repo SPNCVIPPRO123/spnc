@@ -55,7 +55,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           <Link href="/chuyen-vien/doc-nhanh" className="btn btn-soft btn-sm">
             <Zap size={16} aria-hidden="true" /> Đọc nhanh cho tin tức
           </Link>
-          {/* Thẻ <a> thường (không phải Link) để trình duyệt tải file. */}
+          {/* dùng <a> chứ ko dùng Link để tải file */}
           <a className="btn btn-primary btn-sm" href="/chuyen-vien/xuat-excel" download>
             <FileSpreadsheet size={16} aria-hidden="true" /> Xuất Excel liên lạc
           </a>

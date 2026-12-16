@@ -6,15 +6,15 @@ import { protectionConcern, safetyConcern } from "@/lib/survey";
 
 export const runtime = "nodejs";
 
-// Nhận phiếu khảo sát học sinh gửi lên và lưu vào cơ sở dữ liệu để chuyên viên xem ở trang /chuyen-vien.
-// Không lưu địa chỉ IP hay thông tin trình duyệt. Chỉ lưu câu trả lời, cách liên lạc (nếu học sinh tự để lại), thời gian gửi
-// và tài khoản của em nếu em đang đăng nhập (để em xem lại kết quả; chuyên viên thấy biệt danh của em).
+// nhận phiếu khảo sát, lưu vào DB cho CV xem ở /chuyen-vien
+// ko lưu IP hay thông tin trình duyệt. chỉ lưu câu trả lời, liên lạc (nếu HS tự để), thời gian gửi
+// và tk của HS nếu đang đăng nhập (để HS xem lại, CV thấy biệt danh)
 
 const MAX_BODY = 50_000; // byte
-const RATE_LIMIT = 10; // số lần gửi tối đa…
-const RATE_WINDOW_MS = 10 * 60_000; // …trong 10 phút, cho mỗi địa chỉ IP
+const RATE_LIMIT = 10; // gửi tối đa...
+const RATE_WINDOW_MS = 10 * 60_000; // ...trong 10 phút, mỗi IP
 
-// Bộ đếm đơn giản trong bộ nhớ (giống app/api/chat/route.ts).
+// đếm trong RAM giống bên chat
 const requestLog = new Map<string, number[]>();
 
 function isRateLimited(ip: string): boolean {
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
     await ensureSchema();
     const studentId = (await currentStudent())?.id ?? null;
 
-    // Học sinh bấm "Xem lại câu trả lời" rồi gửi lại: cập nhật phiếu cũ thay vì tạo phiếu mới.
+    // HS bấm "Xem lại câu trả lời" rồi gửi lại -> cập nhật phiếu cũ, ko tạo phiếu mới
     if (typeof body.id === "string" && typeof body.token === "string") {
       const rows = await sql`
         UPDATE survey_submissions

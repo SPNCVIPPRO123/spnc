@@ -7,8 +7,7 @@ import { createComic, deleteComic, getComic, isComicId, saveComic, setComicPubli
 import { blankTemplate, cleanTemplate, publishProblems, toFreeTemplate } from "@/lib/comicStudio";
 import { isStaff } from "@/lib/staffAuth";
 
-// Thao tác của Xưởng truyện. Truyện hiện cho học sinh nên mọi thao tác đều kiểm tra đăng nhập chuyên viên
-// và làm sạch dữ liệu trước khi lưu.
+// thao tác của Xưởng truyện, truyện hiện cho HS nên luôn check đăng nhập CV + làm sạch trước khi lưu
 
 export type ComicResult = { ok: true; published: boolean } | { ok: false; error: string; problems?: string[] };
 
@@ -36,7 +35,7 @@ export async function saveComicAction(id: string, raw: unknown): Promise<ComicRe
     const row = await getComic(id);
     if (!row) return { ok: false, error: "Không tìm thấy truyện." };
     const story = cleanTemplate(raw);
-    // Truyện đang đăng thì phải luôn đủ phần, để học sinh không gặp truyện dở dang.
+    // truyện đang đăng thì phải đủ phần, ko để HS gặp truyện dở
     const problems = row.published ? publishProblems(story) : [];
     if (problems.length) return { ok: false, error: "Truyện đang được đăng nên cần đủ các phần:", problems };
     await saveComic(id, story);

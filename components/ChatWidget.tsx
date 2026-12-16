@@ -22,8 +22,8 @@ const SUGGESTIONS = [
   "Mình hay bị bạn bè trêu chọc",
 ];
 
-// Nút mở khung chat, dùng được ở bất kỳ trang nào.
-// Nếu truyền `message`, khung chat sẽ mở ra và tự gửi tin nhắn đó.
+// nút mở khung chat, trang nào cũng dùng được
+// truyền `message` thì mở chat và tự gửi luôn tin đó
 export function OpenChatButton({
   children,
   className,
@@ -65,7 +65,7 @@ export default function ChatWidget() {
     return () => window.removeEventListener(OPEN_CHAT_EVENT, handler);
   }, []);
 
-  // Gửi tin nhắn được truyền từ nút bên ngoài (chọn tâm trạng, chọn chủ đề…).
+  // gửi tin truyền từ nút bên ngoài (chọn tâm trạng, chủ đề...)
   useEffect(() => {
     if (pending && !loading) {
       setPending(null);
@@ -107,7 +107,7 @@ export default function ChatWidget() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        // Lời chào ban đầu chỉ hiển thị trên giao diện, không gửi cho AI.
+        // lời chào chỉ hiện trên giao diện, ko gửi cho AI
         body: JSON.stringify({ messages: history.slice(1) }),
         signal: controller.signal,
       });

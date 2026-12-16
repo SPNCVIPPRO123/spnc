@@ -1,4 +1,4 @@
-// Xưởng truyện Mochi: kiểm tra và làm sạch truyện chuyên viên soạn, dùng chung cho máy chủ và trình duyệt.
+// xưởng truyện: kiểm tra + làm sạch dữ liệu truyện, dùng cả server lẫn client
 
 import type { CharacterKey } from "@/components/comic/characters";
 import type { SceneKey } from "@/components/comic/ComicScene";
@@ -133,7 +133,7 @@ export function cleanTemplate(raw: unknown): StudioStory {
   };
 }
 
-// Những chỗ còn thiếu trước khi đăng cho học sinh (rỗng = đăng được).
+// mấy chỗ còn thiếu trước khi đăng, rỗng = đăng được
 export function publishProblems(t: StudioStory): string[] {
   const out: string[] = [];
   if (!t.title) out.push("Truyện chưa có tên.");
@@ -147,7 +147,7 @@ export function publishProblems(t: StudioStory): string[] {
   return out;
 }
 
-// ---------- Chuyển bố cục cũ (trái/giữa/phải) sang vị trí kéo thả ----------
+// --- đổi bố cục cũ (trái/giữa/phải) sang toạ độ x, y ---
 
 const SIDE_X = { left: 5, center: 36.5, right: 68 };
 
@@ -177,7 +177,7 @@ export function toFreeTemplate(t: StudioStory): StudioStory {
   };
 }
 
-// Truyện mới: vài khung gợi ý để chuyên viên sửa tiếp.
+// truyện mới: để sẵn vài khung cho CV sửa
 export function blankTemplate(): StudioStory {
   return {
     title: "",

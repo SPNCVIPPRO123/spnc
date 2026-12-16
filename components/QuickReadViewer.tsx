@@ -8,7 +8,7 @@ import { MOOD_BY_KEY } from "@/lib/moods";
 import { NEWS_SOURCE } from "@/lib/news";
 import type { QuickCard } from "@/lib/quickRead";
 
-// Xem thẻ "Đọc nhanh" kiểu story: bấm/vuốt sang trái phải, phím mũi tên, Esc để đóng.
+// xem thẻ kiểu story: bấm/vuốt qua lại, phím mũi tên, Esc để đóng
 export default function QuickReadViewer({
   title,
   link,
@@ -25,7 +25,7 @@ export default function QuickReadViewer({
   const [speaking, setSpeaking] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const startX = useRef<number | null>(null);
-  const total = cards.length + 1; // thêm thẻ cuối: đọc bài gốc
+  const total = cards.length + 1; // + thẻ cuối: đọc bài gốc
   const card = cards[index];
 
   const go = (next: number) => {
@@ -54,7 +54,7 @@ export default function QuickReadViewer({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  // Chỉ hiện nút "Nghe" khi máy có giọng đọc tiếng Việt.
+  // máy có giọng đọc tiếng Việt mới hiện nút "Nghe"
   useEffect(() => {
     const synth = window.speechSynthesis;
     if (!synth) return;
@@ -144,7 +144,7 @@ export default function QuickReadViewer({
                 <a className="btn btn-primary" href={link} target="_blank" rel="noopener noreferrer">
                   Đọc bài gốc tại {NEWS_SOURCE.shortName} <ExternalLink size={16} aria-hidden="true" />
                 </a>
-                {/* Mở khung chat thì đóng thẻ Đọc nhanh để hai cửa sổ không chồng lên nhau. */}
+                {/* mở chat thì đóng Đọc nhanh cho khỏi chồng lên nhau */}
                 <span className="qr-chat" onClick={onClose}>
                   <OpenChatButton className="btn btn-soft" message={`Mình vừa đọc nhanh bài "${title}". Mình muốn hỏi thêm về chuyện này.`}>
                     <MessageCircleHeart size={18} aria-hidden="true" /> Hỏi thêm Bạn Đồng Hành

@@ -2,8 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { hasDatabase } from "@/lib/db";
 import { SIGNAL_KINDS, callAccess, postSignal, readSignals } from "@/lib/callData";
 
-// Trạm chuyển tin bắt tay cho cuộc gọi video: hai trình duyệt gửi và nhận thông tin kết nối qua đây,
-// sau đó hình và tiếng đi thẳng giữa hai máy. Mỗi yêu cầu đều kiểm tra lại quyền vào phòng.
+// trạm chuyển tin bắt tay cho gọi video, nối xong thì hình + tiếng đi thẳng giữa 2 máy
+// request nào cũng check lại quyền vào phòng
 
 export const dynamic = "force-dynamic";
 

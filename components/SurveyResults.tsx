@@ -72,11 +72,11 @@ export default function SurveyResults({
 }: {
   answers: Answers;
   sent: boolean;
-  date?: string; // ngày làm phiếu, khi xem lại phiếu cũ trong tài khoản
-  // Không có hai nút này khi xem lại phiếu cũ trong tài khoản.
+  date?: string; // ngày làm phiếu, khi xem lại phiếu cũ
+  // xem lại phiếu cũ thì ko có 2 nút này
   onEdit?: () => void;
   onRestart?: () => void;
-  extra?: ReactNode; // khung mời để lại liên lạc (components/ContactPrompt.tsx), hiện sau các cảnh báo
+  extra?: ReactNode; // khung mời để lại liên lạc (ContactPrompt), hiện sau mấy cảnh báo
 }) {
   const dass = scoreDass(answers);
   const safety = safetyConcern(answers);

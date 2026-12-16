@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { OAUTH_COOKIE, OAUTH_COOKIE_PATH, authorizeUrl, googleConfigured, randomToken, safeNext, siteOrigin } from "@/lib/googleAuth";
 
-// Bước 1: chuyển học sinh sang trang đăng nhập của Google.
-// ?muc=dang-nhap (mặc định) hoặc ?muc=lien-ket (gắn Gmail vào tài khoản đang đăng nhập); ?next=/duong-dan sau khi xong.
+// bước 1: chuyển sang trang đăng nhập Google
+// ?muc=dang-nhap (mặc định) hoặc ?muc=lien-ket, ?next=/... để quay về sau khi xong
 
 export const dynamic = "force-dynamic";
 

@@ -61,7 +61,7 @@ export default function MoodDiary({
     );
   }, [monthEntries]);
 
-  // Nhẹ nhàng hỏi thăm khi 7 ngày gần đây có từ 3 ngày buồn, giận hoặc lo lắng.
+  // 7 ngày gần đây có từ 3 ngày buồn/giận/lo thì hỏi thăm nhẹ
   const heavyDays = useMemo(() => {
     const from = addDays(today, -6);
     return [...entries.values()].filter((e) => e.day >= from && e.day <= today && HEAVY_MOODS.includes(e.mood)).length;

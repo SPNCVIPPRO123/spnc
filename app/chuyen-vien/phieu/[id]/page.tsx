@@ -21,7 +21,7 @@ import { removeSubmission, setStatus } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
-// Các câu về bạo lực, xâm hại (giống lib/survey.ts): tô đậm khi học sinh chọn từ "Hiếm khi" trở lên.
+// câu bạo lực, xâm hại (giống lib/survey.ts): tô đậm khi HS chọn từ "Hiếm khi" trở lên
 const PROTECTION_IDS = ["D2.7", "D3.8", "D3.9", "D3.10", "D4.12", "D4.13", "D5.7", "D5.8"];
 
 function answerText(q: Question, answers: Answers): string | null {

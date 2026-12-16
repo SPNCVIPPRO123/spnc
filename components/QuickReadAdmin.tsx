@@ -17,8 +17,8 @@ type Actions = {
   remove: (postId: number) => Promise<QuickReadResult>;
 };
 
-// Bài mới của "Tin tức" và "Kiến thức tâm lý". Trình duyệt của chuyên viên lấy trực tiếp từ trang của Bộ
-// (máy chủ Vercel ở nước ngoài không vào được trang này).
+// bài mới của mục Tin tức + Kiến thức tâm lý, trình duyệt của CV tự lấy từ trang của Bộ
+// (server Vercel ở nước ngoài ko vào được)
 const CATEGORY_IDS = [69, 97];
 
 function htmlToText(html: string): string {

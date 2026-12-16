@@ -1,12 +1,11 @@
-// Truyện tranh tình huống "Chuyện của Mochi".
-// Mọi truyện đi theo một khuôn chung (StudioStory): mở đầu → ngã rẽ (vài lựa chọn) → kết.
-// Chuyên viên tạo truyện mới bằng Xưởng truyện (/chuyen-vien/truyen); truyện mẫu bên dưới được viết sẵn trong code.
+// truyện Mochi, khuôn chung: mở đầu -> ngã rẽ -> kết
+// truyện mới thì CV tự làm ở /chuyen-vien/truyen, dưới đây chỉ có truyện mẫu
 //
-// Nhân vật (who): mochi, su, kien, ly, me, co (xem components/comic/characters.tsx).
-// Nét mặt (mood): hao-huc, vui-ve, binh-yen, binh-thuong, met-moi, buon, gian-du, lo-lang.
-// Bối cảnh (scene): lop-hoc, phong-ngu, nha, phong-tu-van, san-truong, nen-dien-thoai.
-// gray: 0 → 1, càng lớn Mochi càng xám đi (cảm xúc nặng nề dồn lên).
-// x, y (phần trăm khung, tính từ góc trên bên trái) và scale: vị trí, cỡ khi kéo thả trong Xưởng truyện.
+// who: mochi, su, kien, ly, me, co (xem components/comic/characters.tsx)
+// mood: hao-huc, vui-ve, binh-yen, binh-thuong, met-moi, buon, gian-du, lo-lang
+// scene: lop-hoc, phong-ngu, nha, phong-tu-van, san-truong, nen-dien-thoai
+// gray: 0 -> 1, càng cao Mochi càng xám
+// x, y: % tính từ góc trên trái, scale: cỡ nhân vật (dùng lúc kéo thả)
 
 import type { CharacterKey } from "@/components/comic/characters";
 import type { SceneKey } from "@/components/comic/ComicScene";
@@ -26,7 +25,7 @@ export type PhoneMessage = { from: CharacterKey | string; text: string };
 export type Phone = {
   app: "post" | "chat";
   title: string;
-  owner?: CharacterKey; // tin nhắn của người này hiện bên phải
+  owner?: CharacterKey; // tin nhắn của người này nằm bên phải
   messages: PhoneMessage[];
   status?: string;
 };
@@ -53,8 +52,8 @@ export type Story = {
   chatMessage: string;
 };
 
-// Khuôn truyện: lựa chọn "chưa tốt" (good = false) cho đọc vài khung rồi mời chọn lại;
-// lựa chọn tốt đọc vài khung riêng rồi cùng đi tới đoạn kết.
+// lựa chọn chưa tốt (good = false): đọc vài khung rồi cho chọn lại
+// lựa chọn tốt: đọc vài khung riêng rồi sang đoạn kết
 export type StoryOption = { label: string; good: boolean; panels: Panel[] };
 export type StudioStory = {
   title: string;
@@ -99,7 +98,7 @@ export function toStory(slug: string, t: StudioStory, draft = false): Story {
   };
 }
 
-// ---------- Truyện mẫu: Nhóm chat im lặng ----------
+// --- truyện mẫu: Nhóm chat im lặng ---
 
 export const SAMPLE_TEMPLATE: StudioStory = {
   title: "Nhóm chat im lặng",
@@ -284,7 +283,7 @@ export const SAMPLE_SLUG = "nhom-chat-im-lang";
 
 export const STORIES: Story[] = [toStory(SAMPLE_SLUG, SAMPLE_TEMPLATE, true)];
 
-// Những chủ đề sẽ có truyện (lấy từ các nhóm vấn đề trong phiếu khảo sát).
+// chủ đề định làm tiếp (theo nhóm vấn đề trong phiếu khảo sát)
 export const UPCOMING_TOPICS = ["Áp lực điểm số", "Thức khuya lướt mạng", "Bị trêu ngoại hình", "Bố mẹ cãi nhau", "Lạc lõng trong lớp"];
 
 export function getStory(slug: string): Story | undefined {

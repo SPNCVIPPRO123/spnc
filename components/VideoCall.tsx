@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Mic, MicOff, PhoneOff, RefreshCw, Video, VideoOff } from "lucide-react";
 
-// Cuộc gọi video một-một giữa học sinh và chuyên viên, chạy ngay trong trình duyệt (WebRTC).
-// Hai trình duyệt trao đổi thông tin kết nối qua /api/goi-video/[id]; hình và tiếng đi thẳng giữa hai máy
-// (hoặc qua máy chủ TURN nếu có đặt), không đi qua máy chủ của web và không được ghi lại.
+// gọi video 1-1 giữa HS và CV ngay trên trình duyệt (WebRTC)
+// 2 bên trao đổi thông tin kết nối qua /api/goi-video/[id], hình + tiếng đi thẳng giữa 2 máy
+// (hoặc qua TURN nếu có), ko qua server của web và ko ghi lại
 //
-// Cách bắt tay: ai vào phòng cũng gửi "hello". Chuyên viên nhận "hello" của học sinh thì gửi lời mời (offer);
-// học sinh nhận "hello" của chuyên viên thì chào lại để chuyên viên biết mà gửi lời mời. Nhờ vậy ai vào trước,
-// ai tải lại trang cũng nối lại được.
+// bắt tay: ai vào phòng cũng gửi "hello". CV nhận hello của HS thì gửi offer,
+// HS nhận hello của CV thì chào lại để CV gửi offer -> ai vào trước
+// hay ai tải lại trang cũng nối lại được
 
 type Role = "hs" | "cv";
 type IceServer = { urls: string | string[]; username?: string; credential?: string };
@@ -57,7 +57,7 @@ class CallEngine {
     this.o.onClosed(status === 409 ? "het-gio" : "khong-quyen");
   }
 
-  // Gửi lần lượt từng tin, để bên kia nhận đúng thứ tự (lời mời trước, địa chỉ mạng sau).
+  // gửi lần lượt từng tin cho đúng thứ tự (offer trước, ICE sau)
   private send(kind: string, payload?: unknown, to?: string | null): Promise<number | null> {
     const body = JSON.stringify({ sid: this.sid, to: to ?? null, kind, payload: payload ?? null });
     const p = this.chain.then(async () => {
@@ -104,7 +104,7 @@ class CallEngine {
         }
       }
     } catch {
-      // Mất mạng một lúc: thử lại ở lượt sau.
+      // rớt mạng chút thì lượt sau thử lại
     }
     if (this.stopped) return;
     const settled = this.pc?.connectionState === "connected";
@@ -160,7 +160,7 @@ class CallEngine {
     const { stream } = this.o;
     for (const t of stream.getTracks()) pc.addTrack(t, stream);
     if (this.o.role === "cv") {
-      // Không có camera hoặc micro thì vẫn nhận hình và tiếng của bên kia.
+      // ko có cam/mic thì vẫn nhận hình + tiếng bên kia
       if (!stream.getVideoTracks().length) pc.addTransceiver("video", { direction: "recvonly" });
       if (!stream.getAudioTracks().length) pc.addTransceiver("audio", { direction: "recvonly" });
     }
@@ -178,7 +178,7 @@ class CallEngine {
         this.o.onState("da-noi");
       } else if (st === "disconnected") this.o.onState("chap-chon");
       else if (st === "failed") {
-        // Chuyên viên thử nối lại vài lần; học sinh chờ lời mời mới.
+        // CV thử nối lại vài lần, HS chờ offer mới
         if (this.o.role === "cv" && this.retries < 3) {
           this.retries++;
           void this.makeOffer(remoteSid);
@@ -214,7 +214,7 @@ class CallEngine {
     this.o.onRemote(null);
   }
 
-  // Báo cho bên kia khi đóng trang (sendBeacon vẫn gửi được lúc trang đang tắt).
+  // đóng trang thì báo bên kia (sendBeacon vẫn gửi được lúc đang tắt trang)
   beaconBye() {
     if (this.stopped) return;
     const body = JSON.stringify({ sid: this.sid, to: this.remoteSid, kind: "bye", payload: null });
@@ -335,7 +335,7 @@ export default function VideoCall(props: {
       setRemoteHasVideo(false);
       return;
     }
-    // Kiểm tra mỗi giây xem bên kia có đang gửi hình không (tắt camera thì hiện khung chờ thay cho màn hình đen).
+    // mỗi giây check bên kia có gửi hình ko (tắt cam thì hiện khung chờ thay vì màn đen)
     const check = () => setRemoteHasVideo(remote.getVideoTracks().some((t) => t.readyState === "live" && !t.muted));
     check();
     const t = setInterval(check, 1000);
@@ -343,7 +343,7 @@ export default function VideoCall(props: {
     return () => clearInterval(t);
   }, [remote]);
 
-  // Chờ lâu mà chưa nối được: gợi ý đổi mạng.
+  // chờ lâu chưa nối được thì gợi ý đổi mạng
   useEffect(() => {
     setSlow(false);
     if (state !== "dang-noi") return;
@@ -351,7 +351,7 @@ export default function VideoCall(props: {
     return () => clearTimeout(t);
   }, [state]);
 
-  // Hết giờ thì đóng phòng ở cả trình duyệt.
+  // hết giờ thì đóng phòng
   useEffect(() => {
     const ms = closesAt - Date.now();
     const t = setTimeout(() => {

@@ -7,7 +7,7 @@ export const metadata = { title: "Khảo sát nhanh" };
 export const dynamic = "force-dynamic";
 
 export default async function SurveyPage() {
-  // Lỗi cơ sở dữ liệu không được làm hỏng trang khảo sát: khi đó coi như chưa đăng nhập.
+  // lỗi DB thì coi như chưa đăng nhập, ko làm hỏng trang khảo sát
   const student = await currentStudent().catch(() => null);
   return (
     <>

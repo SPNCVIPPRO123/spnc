@@ -5,7 +5,7 @@ import NewsCard from "@/components/NewsCard";
 import { getNews, NEWS_CATEGORIES, NEWS_SOURCE, type NewsCategory } from "@/lib/news";
 import { publishedQuickReads } from "@/lib/quickReadData";
 
-// Nội dung chung của trang /tin-tuc và các tab /tin-tuc/<chủ đề>.
+// dùng chung cho /tin-tuc và /tin-tuc/<chủ đề>
 export default async function NewsPage({ category }: { category: NewsCategory }) {
   const [items, quick] = await Promise.all([getNews(category.id, 12), publishedQuickReads()]);
 
@@ -43,7 +43,7 @@ export default async function NewsPage({ category }: { category: NewsCategory })
           </nav>
 
           {!items ? (
-            // Máy chủ không lấy được tin: để trình duyệt của người xem tự lấy.
+            // server ko lấy được tin thì để trình duyệt tự lấy
             <ClientNews categoryId={category.id} limit={12} quick={quick} />
           ) : items.length > 0 ? (
             <div className="news-grid">

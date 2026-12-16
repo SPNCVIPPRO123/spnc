@@ -10,7 +10,7 @@ import { isStaff, isStaffConfigured } from "@/lib/staffAuth";
 import { createQuickRead, deleteQuickRead, editQuickRead, publishQuickRead } from "./actions";
 
 export const dynamic = "force-dynamic";
-// Gemini cần khoảng 30 giây để viết nháp.
+// Gemini viết nháp mất tầm 30s
 export const maxDuration = 60;
 
 export default async function StaffQuickReadPage() {

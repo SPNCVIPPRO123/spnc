@@ -2,8 +2,8 @@ import "server-only";
 import { ensureSchema, hasDatabase, sql } from "@/lib/db";
 import { cleanCards, type QuickCard, type QuickRead } from "@/lib/quickRead";
 
-// Lưu thẻ "Đọc nhanh" của tin tức. Bài viết là bài công khai của Bộ GD&ĐT, không có dữ liệu học sinh.
-// Học sinh chỉ thấy những bản chuyên viên đã bấm "Đăng".
+// lưu thẻ Đọc nhanh, bài báo công khai nên ko có dữ liệu HS
+// HS chỉ thấy bản CV đã bấm Đăng
 
 let ready: Promise<void> | null = null;
 
@@ -53,14 +53,14 @@ function toQuickRead(r: Row): QuickRead {
   };
 }
 
-// Danh sách cho chuyên viên (cả nháp lẫn đã đăng).
+// cho CV: cả nháp lẫn đã đăng
 export async function listQuickReads(): Promise<QuickRead[]> {
   const q = await db();
   const rows = (await q`SELECT * FROM news_quick_reads ORDER BY updated_at DESC LIMIT 200`) as Row[];
   return rows.map(toQuickRead);
 }
 
-// Thẻ đã đăng, theo mã bài viết. Dùng ở trang tin tức và trang chủ; lỗi thì coi như chưa có thẻ nào.
+// thẻ đã đăng theo mã bài, lỗi thì coi như chưa có
 export async function publishedQuickReads(): Promise<Record<number, QuickCard[]>> {
   if (!hasDatabase()) return {};
   try {
@@ -78,7 +78,7 @@ export async function publishedQuickReads(): Promise<Record<number, QuickCard[]>
   }
 }
 
-// Lưu bản nháp mới (tạo lại thì ghi đè và gỡ đăng để chuyên viên duyệt lại).
+// lưu nháp mới (tạo lại thì ghi đè + gỡ đăng để CV duyệt lại)
 export async function saveDraft(postId: number, title: string, link: string, cards: QuickCard[], forStudents: boolean) {
   const q = await db();
   await q`

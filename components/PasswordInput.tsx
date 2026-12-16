@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 
-// Ô mật khẩu có nút con mắt để xem lại mật khẩu vừa gõ.
+// ô mật khẩu có nút con mắt để xem lại
 export default function PasswordInput({
   id,
   name,

@@ -1,7 +1,7 @@
 import "server-only";
 import { headers } from "next/headers";
 
-// Chặn dò mật khẩu: mỗi khóa (IP, hoặc IP + biệt danh) tối đa 5 lần sai trong 15 phút (đếm trong bộ nhớ của máy chủ).
+// chống dò mật khẩu: mỗi IP (hoặc IP + tk) sai tối đa 5 lần / 15 phút, đếm trong RAM
 const FAIL_LIMIT = 5;
 const FAIL_WINDOW_MS = 15 * 60_000;
 const failures = new Map<string, number[]>();

@@ -1,9 +1,8 @@
-// Lớp an toàn thứ hai, chạy độc lập với AI: nếu tin nhắn của học sinh có từ khoá
-// liên quan tới tự hại, tự tử hoặc bị bạo hành, giao diện sẽ luôn hiện khung số
-// điện thoại khẩn cấp, kể cả khi AI trả lời chưa tốt.
-// Đây chỉ là lưới an toàn đơn giản; nên nhờ chuyên viên tâm lý bổ sung từ khoá.
+// lưới an toàn thứ 2, ko phụ thuộc AI: tin nhắn có từ khóa tự hại/tự tử/bạo hành
+// thì luôn hiện số điện thoại khẩn cấp, kể cả khi AI trả lời chưa ổn
+// danh sách còn sơ sài, nhờ các cô bổ sung thêm
 
-// Từ khoá có dấu.
+// có dấu
 const CRISIS_KEYWORDS = [
   "tự tử",
   "tự sát",
@@ -29,8 +28,8 @@ const CRISIS_KEYWORDS = [
   "bị đánh đập",
 ];
 
-// Từ khoá viết không dấu. Chỉ dùng cụm từ dài, vì cụm ngắn dễ bị nhầm
-// (ví dụ "tu tu" vừa có thể là "tự tử" vừa có thể là "từ từ").
+// không dấu: chỉ dùng cụm dài, cụm ngắn dễ nhầm
+// (vd "tu tu" có thể là "tự tử" hoặc "từ từ")
 const CRISIS_KEYWORDS_NO_DIACRITICS = [
   "tu sat",
   "muon chet",

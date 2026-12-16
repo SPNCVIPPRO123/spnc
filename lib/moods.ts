@@ -1,5 +1,5 @@
-// 8 cảm xúc của Nhật ký cảm xúc. Dùng chung cho máy chủ và trình duyệt.
-// Mã (key) được lưu trong cơ sở dữ liệu: đừng đổi mã của cảm xúc đã có.
+// 8 cảm xúc của nhật ký, dùng chung server + client
+// key đã lưu trong DB rồi, đừng đổi key cũ
 
 export const MOODS = [
   { key: "hao-huc", label: "Hào hứng", body: "#f7a9c6", shade: "#e98aae", soft: "#ffe9f1" },
@@ -21,14 +21,14 @@ export function isMoodKey(v: unknown): v is MoodKey {
   return typeof v === "string" && v in MOOD_BY_KEY;
 }
 
-// Những cảm xúc nặng nề: nếu gặp nhiều trong 7 ngày gần đây, trang sẽ nhẹ nhàng gợi ý em tìm người trò chuyện.
+// cảm xúc nặng: 7 ngày gần đây gặp nhiều thì gợi ý HS tìm người nói chuyện
 export const HEAVY_MOODS: readonly MoodKey[] = ["buon", "gian-du", "lo-lang"];
 
 export const NOTE_MAX = 500;
 
 export type MoodEntry = { day: string; mood: MoodKey; note: string };
 
-// Ngày theo giờ Việt Nam, dạng YYYY-MM-DD.
+// ngày theo giờ VN, dạng YYYY-MM-DD
 export function vnToday(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(now);
 }

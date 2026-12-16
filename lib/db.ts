@@ -1,8 +1,8 @@
 import "server-only";
 import { neon } from "@neondatabase/serverless";
 
-// Cơ sở dữ liệu Postgres (Neon, gói miễn phí trên Vercel). Vercel tự thêm biến DATABASE_URL khi kết nối Neon với project.
-// Chỉ máy chủ được đọc file này: trình duyệt không bao giờ thấy chuỗi kết nối hay dữ liệu phiếu.
+// Postgres trên Neon (gói free của Vercel), nối Neon vào project là Vercel tự thêm DATABASE_URL
+// chỉ server đọc file này
 
 const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
 
@@ -12,7 +12,7 @@ export function hasDatabase(): boolean {
   return sql !== null;
 }
 
-// Bảng được tạo tự động ở lần dùng đầu tiên, không cần chạy lệnh gì.
+// bảng tự tạo lần đầu dùng, ko cần chạy lệnh gì
 let ready: Promise<void> | null = null;
 
 export function ensureSchema(): Promise<void> {
@@ -32,7 +32,7 @@ export function ensureSchema(): Promise<void> {
         status TEXT NOT NULL DEFAULT 'moi'
       )`;
     await sql`CREATE INDEX IF NOT EXISTS survey_submissions_created_idx ON survey_submissions (created_at DESC)`;
-    // Tài khoản học sinh: chỉ có biệt danh và mật khẩu đã băm, không có họ tên hay email.
+    // tk HS: chỉ có biệt danh + mật khẩu đã băm, ko có họ tên/email
     await sql`
       CREATE TABLE IF NOT EXISTS students (
         id TEXT PRIMARY KEY,
@@ -41,7 +41,7 @@ export function ensureSchema(): Promise<void> {
         password_hash TEXT NOT NULL,
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`;
-    // Đăng nhập bằng "tài khoản" (username); biệt danh là tên hiện cho chuyên viên, có thể trùng nhau.
+    // đăng nhập bằng username, biệt danh là tên hiện cho CV (được trùng)
     await sql`ALTER TABLE students ADD COLUMN IF NOT EXISTS username TEXT`;
     await sql`ALTER TABLE students ADD COLUMN IF NOT EXISTS username_key TEXT`;
     await sql`UPDATE students SET username = nickname, username_key = nickname_key WHERE username_key IS NULL`;
@@ -55,10 +55,10 @@ export function ensureSchema(): Promise<void> {
       )`;
     await sql`ALTER TABLE survey_submissions ADD COLUMN IF NOT EXISTS student_id TEXT REFERENCES students(id) ON DELETE SET NULL`;
     await sql`CREATE INDEX IF NOT EXISTS survey_submissions_student_idx ON survey_submissions (student_id)`;
-    // Liên lạc học sinh để lại ở khung mời sau khi xem kết quả (kể cả khi lúc đầu chọn ẩn danh).
+    // liên lạc HS để lại sau khi xem kết quả (kể cả lúc đầu chọn ẩn danh)
     await sql`ALTER TABLE survey_submissions ADD COLUMN IF NOT EXISTS contact_later BOOLEAN NOT NULL DEFAULT false`;
     await sql`ALTER TABLE survey_submissions ADD COLUMN IF NOT EXISTS contact_at TIMESTAMPTZ`;
-    // Lịch hẹn tư vấn: học sinh đặt khi đã đăng nhập, chuyên viên xác nhận hoặc hủy.
+    // lịch hẹn: HS đặt, CV xác nhận/hủy
     await sql`
       CREATE TABLE IF NOT EXISTS appointments (
         id TEXT PRIMARY KEY,
@@ -74,8 +74,8 @@ export function ensureSchema(): Promise<void> {
       )`;
     await sql`CREATE INDEX IF NOT EXISTS appointments_starts_idx ON appointments (starts_at)`;
     await sql`CREATE INDEX IF NOT EXISTS appointments_student_idx ON appointments (student_id)`;
-    // Tin nhắn bắt tay của cuộc gọi video (WebRTC). Chỉ chứa thông tin kết nối, không chứa hình hay tiếng;
-    // hình và tiếng đi thẳng giữa hai máy. Tin cũ được xóa tự động.
+    // tin bắt tay WebRTC: chỉ có thông tin kết nối, hình + tiếng đi thẳng giữa 2 máy
+    // tin cũ tự xóa
     await sql`
       CREATE TABLE IF NOT EXISTS call_signals (
         id BIGSERIAL PRIMARY KEY,
@@ -88,7 +88,7 @@ export function ensureSchema(): Promise<void> {
         created_at TIMESTAMPTZ NOT NULL DEFAULT now()
       )`;
     await sql`CREATE INDEX IF NOT EXISTS call_signals_appt_idx ON call_signals (appointment_id, id)`;
-    // Lúc chuyên viên bấm "Mở phòng ngay" (vào phòng gọi trước giờ hẹn).
+    // lúc CV bấm "Mở phòng ngay"
     await sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS call_opened_at TIMESTAMPTZ`;
   })().catch((err) => {
     ready = null;

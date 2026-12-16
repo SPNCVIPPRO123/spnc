@@ -19,7 +19,7 @@ export default async function DiaryPage({ searchParams }: { searchParams: Promis
   const today = vnToday();
   const thisMonth = today.slice(0, 7);
   const { thang } = await searchParams;
-  // Tháng đang xem: ?thang=2026-11. Không cho xem tháng sau tháng hiện tại.
+  // tháng đang xem: ?thang=2026-11, ko cho xem tháng sau tháng hiện tại
   const month = typeof thang === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(thang) && thang <= thisMonth ? thang : thisMonth;
   const [y, m] = month.split("-").map(Number);
 

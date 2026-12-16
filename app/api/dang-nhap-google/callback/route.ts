@@ -15,9 +15,9 @@ import {
 } from "@/lib/googleAuth";
 import { currentStudent, startSession } from "@/lib/studentAuth";
 
-// Bước 2: Google chuyển học sinh về đây kèm mã. Đổi mã lấy mã số tài khoản Google (đã băm) rồi:
-// - liên kết: gắn vào tài khoản đang đăng nhập;
-// - đăng nhập: vào tài khoản đã gắn Gmail này, hoặc nếu chưa có thì sang trang chọn biệt danh để tạo tài khoản mới.
+// bước 2: Google trả về đây kèm code -> đổi lấy mã tk (đã băm), rồi:
+// - liên kết: gắn vào tk đang đăng nhập
+// - đăng nhập: vào tk đã gắn Gmail này, chưa có thì qua trang chọn biệt danh
 
 export const dynamic = "force-dynamic";
 
@@ -62,7 +62,7 @@ export async function GET(req: Request) {
     return go(next);
   }
 
-  // Gmail này chưa gắn với tài khoản nào: giữ tạm (đã ký, 15 phút) rồi cho học sinh chọn biệt danh.
+  // Gmail chưa gắn tk nào: giữ tạm (đã ký, 15 phút) rồi cho chọn biệt danh
   const { value, maxAge } = pendingValue(subHash);
   jar.set(PENDING_COOKIE, value, {
     httpOnly: true,

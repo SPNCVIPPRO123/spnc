@@ -4,8 +4,8 @@ import { ensureSchema, sql } from "@/lib/db";
 import { isStaff } from "@/lib/staffAuth";
 import { BOOKING, type AppointmentStatus, type Mode } from "@/lib/booking";
 
-// Mọi truy vấn lịch hẹn đi qua file này. Hàm của học sinh luôn lọc theo student_id của người đang đăng nhập;
-// hàm của chuyên viên luôn kiểm tra đăng nhập chuyên viên trước.
+// mọi query lịch hẹn đi qua đây: hàm của HS luôn lọc theo student_id,
+// hàm của CV luôn check đăng nhập CV trước
 
 export type Appointment = {
   id: string;
@@ -33,7 +33,7 @@ async function staffDb() {
   return db();
 }
 
-// Số lịch đang giữ chỗ ở mỗi khung giờ trong thời gian tới (chỉ đếm, không trả về ai đặt).
+// đếm số lịch đang giữ chỗ mỗi khung (chỉ đếm, ko trả về ai đặt)
 export async function takenSlots(): Promise<Record<string, number>> {
   const q = await db();
   const rows = (await q`
@@ -64,7 +64,7 @@ export async function bookAppointment(
   if (own.same > 0) return "duplicate";
   if (own.active >= BOOKING.maxActivePerStudent) return "limit";
 
-  // Chỉ thêm khi khung giờ còn chỗ (kiểm tra và thêm trong cùng một câu lệnh).
+  // check còn chỗ + insert trong cùng 1 câu lệnh
   const rows = await q`
     INSERT INTO appointments (id, student_id, starts_at, mode, contact, note)
     SELECT ${randomUUID()}, ${studentId}, ${startsAt}, ${mode}, ${contact}, ${note}
@@ -94,7 +94,7 @@ export type StaffFilter = "sap-toi" | "cho" | "da-qua" | "tat-ca";
 
 export async function listAppointments(filter: StaffFilter) {
   const q = await staffDb();
-  // "Sắp tới" giữ cả các lịch trong 2 giờ vừa qua, để chuyên viên kịp đánh dấu đã tư vấn.
+  // "sắp tới" lấy cả lịch trong 2 tiếng vừa qua để CV kịp bấm đã tư vấn
   const rows = (await q`
     SELECT a.id, a.starts_at, a.mode, a.contact, a.note, a.status, a.staff_note, a.created_at, a.updated_at, a.call_opened_at, s.nickname
     FROM appointments a LEFT JOIN students s ON s.id = a.student_id
@@ -125,7 +125,7 @@ export async function waitingCount(): Promise<number> {
   return row.n;
 }
 
-// Chuyên viên mở phòng gọi video ngay, không chờ đến giờ hẹn (chỉ lịch trực tuyến đã xác nhận).
+// CV mở phòng gọi luôn ko chờ tới giờ (chỉ lịch online đã xác nhận)
 export async function openCallNow(id: string) {
   const q = await staffDb();
   await q`

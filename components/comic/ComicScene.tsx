@@ -1,7 +1,7 @@
 import type { JSX } from "react";
 
-// Bối cảnh của từng khung truyện, vẽ bằng SVG đơn giản (khung 4:3).
-// Nhân vật và lời thoại được đặt chồng lên trên bằng HTML (xem ComicPanel).
+// phông nền từng khung, vẽ SVG đơn giản (4:3)
+// nhân vật + lời thoại đặt chồng lên bằng HTML (xem ComicPanel)
 
 export type SceneKey = "lop-hoc" | "phong-ngu" | "nha" | "phong-tu-van" | "san-truong" | "nen-dien-thoai";
 

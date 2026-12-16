@@ -8,7 +8,7 @@ export type DiaryResult = { ok: true } | { ok: false; error: string };
 
 const LOGGED_OUT = "Phiên đăng nhập đã hết. Em hãy đăng nhập lại nhé.";
 const FAILED = "Chưa lưu được, em thử lại sau một chút nhé.";
-// Nhật ký chỉ ghi, sửa hoặc xóa trong đúng ngày hôm nay (giờ Việt Nam); ngày đã qua chỉ xem lại.
+// chỉ ghi/sửa/xóa được ngày hôm nay (giờ VN), ngày cũ chỉ xem
 const ONLY_TODAY = "Nhật ký chỉ ghi được cho hôm nay. Ngày đã qua em chỉ xem lại được thôi.";
 
 export async function saveMoodEntry(day: unknown, mood: unknown, note: unknown): Promise<DiaryResult> {

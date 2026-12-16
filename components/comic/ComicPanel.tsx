@@ -56,17 +56,17 @@ function PhoneMock({ phone }: { phone: Phone }) {
   );
 }
 
-// Cỡ mặc định của một nhân vật: rộng 27% khung (scale 1).
+// cỡ mặc định nhân vật: rộng 27% khung (scale 1)
 export const ACTOR_WIDTH = 27;
 
-// Nhân vật đứng bên trái / giữa / phải khung (dùng cho đuôi bong bóng và bố cục cũ).
+// nhân vật đứng trái/giữa/phải (cho đuôi bong bóng + bố cục cũ)
 export function sideOf(a: Actor): "left" | "center" | "right" {
   if (a.x === undefined) return a.at;
   const center = a.x + (ACTOR_WIDTH * (a.scale ?? 1)) / 2;
   return center < 34 ? "left" : center > 66 ? "right" : "center";
 }
 
-// Chế độ chỉnh sửa (Xưởng truyện): bấm giữ để chọn và kéo nhân vật, bong bóng.
+// chế độ sửa (Xưởng truyện): bấm giữ để chọn, kéo nhân vật/bong bóng
 export type PanelEdit = {
   selected?: { type: "actor" | "bubble"; index: number } | null;
   onGrab: (type: "actor" | "bubble", index: number, e: ReactPointerEvent) => void;
@@ -81,7 +81,7 @@ export default function ComicPanel({ panel, edit }: { panel: Panel; edit?: Panel
   const isSel = (type: "actor" | "bubble", i: number) => edit?.selected?.type === type && edit.selected.index === i;
   const grab = (type: "actor" | "bubble", i: number) => (edit ? (e: ReactPointerEvent) => edit.onGrab(type, i, e) : undefined);
 
-  // Đuôi bong bóng tự do chỉ về phía nhân vật đang nói.
+  // đuôi bong bóng chỉ về phía người đang nói
   function tailOf(b: Bubble): "left" | "center" | "right" {
     const a = speaker(b.who);
     if (!a) return "center";

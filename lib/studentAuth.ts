@@ -4,8 +4,8 @@ import { promisify } from "node:util";
 import { cookies } from "next/headers";
 import { ensureSchema, sql } from "@/lib/db";
 
-// Tài khoản học sinh: đăng nhập bằng tài khoản (tên đăng nhập) và mật khẩu; biệt danh là tên hiện cho chuyên viên. Mật khẩu được băm bằng scrypt trước khi lưu.
-// Phiên đăng nhập lưu trong cơ sở dữ liệu; trình duyệt chỉ giữ một mã ngẫu nhiên trong cookie HttpOnly.
+// tk HS: đăng nhập bằng username + mật khẩu (băm scrypt), biệt danh là tên hiện cho CV
+// phiên lưu trong DB, cookie chỉ giữ mã random (HttpOnly)
 
 export const STUDENT_COOKIE = "hs_session";
 const SESSION_DAYS = 30;
@@ -20,7 +20,7 @@ const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 
 export type Student = { id: string; username: string; nickname: string };
 
-// Tài khoản: chữ không dấu, số và dấu _ . - (không khoảng trắng), không phân biệt hoa thường.
+// username: chữ ko dấu, số, _ . - , ko phân biệt hoa thường
 export function cleanUsername(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const name = raw.trim();
@@ -34,7 +34,7 @@ export function cleanNickname(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const name = raw.normalize("NFC").replace(/\s+/g, " ").trim();
   if (name.length < NICKNAME_MIN || name.length > NICKNAME_MAX) return null;
-  // Chữ cái (kể cả tiếng Việt), số, khoảng trắng và _ . -
+  // chữ (có dấu cũng được), số, khoảng trắng, _ . -
   return /^[\p{L}\p{N} _.\-]+$/u.test(name) ? name : null;
 }
 
@@ -115,7 +115,7 @@ export async function endSession() {
   jar.delete(STUDENT_COOKIE);
 }
 
-// Xóa tài khoản: phiếu đã gửi vẫn ở lại cho chuyên viên nhưng không còn gắn với tài khoản nào.
+// xóa tk: phiếu đã gửi vẫn giữ cho CV nhưng ko còn gắn với tk nào
 export async function deleteStudent(studentId: string) {
   const q = await db();
   await q`DELETE FROM students WHERE id = ${studentId}`;

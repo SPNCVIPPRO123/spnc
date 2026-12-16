@@ -5,7 +5,7 @@ import ComicReader from "@/components/comic/ComicReader";
 import { STORIES, getStory, toStory } from "@/lib/comics";
 import { publishedComic } from "@/lib/comicData";
 
-// Truyện mẫu được dựng sẵn; truyện chuyên viên đăng (mã c-xxxxxxxx) được dựng khi có người mở lần đầu.
+// truyện mẫu build sẵn, truyện CV đăng (c-xxxxxxxx) thì render lúc có người mở
 export const dynamicParams = true;
 export const revalidate = 60;
 

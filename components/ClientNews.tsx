@@ -6,8 +6,8 @@ import NewsCard from "@/components/NewsCard";
 import { NEWS_SOURCE, newsApiUrl, parseNews, type NewsItem } from "@/lib/news";
 import type { QuickCard } from "@/lib/quickRead";
 
-// Dự phòng khi máy chủ không lấy được tin: trình duyệt của người xem (ở Việt Nam)
-// lấy tin trực tiếp từ trang của Bộ GD&ĐT. Trang nguồn cho phép việc này (CORS).
+// dự phòng khi server ko lấy được tin: trình duyệt người xem (ở VN) tự lấy từ trang của Bộ
+// trang đó có bật CORS nên lấy được
 export default function ClientNews({
   categoryId,
   limit,

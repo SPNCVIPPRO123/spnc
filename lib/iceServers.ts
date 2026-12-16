@@ -1,10 +1,10 @@
 import "server-only";
 
-// Máy chủ giúp hai máy tìm đường nối với nhau.
-// STUN (miễn phí, không cần tài khoản) đủ cho phần lớn mạng nhà và 4G.
-// Một số mạng (mạng trường, công ty, vài nhà mạng) chặn nối thẳng: khi đó cần thêm TURN để chuyển tiếp hình và tiếng.
-// TURN miễn phí của Cloudflare (1000 GB mỗi tháng): đặt CLOUDFLARE_TURN_KEY_ID và CLOUDFLARE_TURN_API_TOKEN trên Vercel
-// (xem README). Không đặt thì web vẫn gọi được bằng STUN.
+// server giúp 2 máy tìm đường nối với nhau
+// STUN free, đủ cho đa số wifi nhà + 4G
+// mạng trường/công ty hay chặn nối thẳng -> cần TURN để chuyển tiếp hình + tiếng
+// TURN free của Cloudflare (1000GB/tháng): đặt CLOUDFLARE_TURN_KEY_ID + CLOUDFLARE_TURN_API_TOKEN trên Vercel
+// ko đặt thì vẫn gọi được bằng STUN
 
 export type IceServer = { urls: string | string[]; username?: string; credential?: string };
 
@@ -22,7 +22,7 @@ export async function iceServers(): Promise<IceServer[]> {
     const res = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${keyId}/credentials/generate-ice-servers`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      // Mật khẩu TURN tạm thời, hết hạn sau 4 giờ.
+      // mật khẩu TURN tạm, hết hạn sau 4 tiếng
       body: JSON.stringify({ ttl: 4 * 3600 }),
       cache: "no-store",
       signal: AbortSignal.timeout(5000),

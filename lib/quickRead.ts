@@ -1,6 +1,6 @@
-// "Đọc nhanh 1 phút": mỗi bài tin tức của Bộ được rút thành 3–5 thẻ ngắn cho học sinh.
-// Thẻ do AI (Gemini) viết nháp, chuyên viên đọc lại, sửa nếu cần rồi mới đăng (trang /chuyen-vien/doc-nhanh).
-// File này dùng chung cho máy chủ và trình duyệt: chỉ có kiểu dữ liệu và hàm kiểm tra, không có khóa API.
+// Đọc nhanh 1 phút: mỗi bài tin của Bộ rút lại thành 3-5 thẻ ngắn
+// Gemini viết nháp, CV đọc lại sửa rồi mới đăng (/chuyen-vien/doc-nhanh)
+// file này client cũng dùng: chỉ có type + hàm kiểm tra, ko có key
 
 import { isMoodKey, type MoodKey } from "@/lib/moods";
 
@@ -22,7 +22,7 @@ export const CARD_TITLE_MAX = 80;
 export const CARD_TEXT_MAX = 400;
 export const ARTICLE_MAX = 15000;
 
-// Kiểm tra và làm sạch danh sách thẻ (dùng cho cả kết quả của AI lẫn bản chuyên viên sửa).
+// kiểm tra + làm sạch thẻ (cả bản Gemini viết lẫn bản CV sửa)
 export function cleanCards(raw: unknown): QuickCard[] | null {
   if (!Array.isArray(raw) || raw.length < CARD_MIN || raw.length > CARD_MAX) return null;
   const cards: QuickCard[] = [];

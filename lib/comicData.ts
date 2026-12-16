@@ -4,7 +4,7 @@ import { ensureSchema, hasDatabase, sql } from "@/lib/db";
 import type { StudioStory } from "@/lib/comics";
 import { cleanTemplate } from "@/lib/comicStudio";
 
-// Truyện do chuyên viên tạo ở Xưởng truyện. Mã truyện (c-xxxxxxxx) cũng là đường dẫn /truyen/<mã>.
+// truyện CV làm ở Xưởng truyện, id dạng c-xxxxxxxx (cũng là link /truyen/<id>)
 
 let ready: Promise<void> | null = null;
 
@@ -75,7 +75,7 @@ export async function deleteComic(id: string) {
   await q`DELETE FROM comic_stories WHERE id = ${id}`;
 }
 
-// Cho học sinh: chỉ truyện đã đăng. Lỗi cơ sở dữ liệu thì coi như chưa có truyện nào.
+// cho HS: chỉ truyện đã đăng, lỗi DB thì trả rỗng
 export async function publishedComics(): Promise<ComicRow[]> {
   if (!hasDatabase()) return [];
   try {

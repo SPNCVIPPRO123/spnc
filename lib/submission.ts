@@ -1,7 +1,7 @@
 import { SCALES, SECTIONS, missingQuestions, visibleQuestions, type Answer, type Answers } from "@/lib/survey";
 
-// Kiểm tra phiếu trước khi lưu (chạy trên máy chủ): chỉ giữ những câu có trên phiếu với đáp án hợp lệ,
-// bỏ câu trả lời của câu điều kiện đang bị ẩn (C5, D3.11) và từ chối phiếu chưa trả lời đủ câu bắt buộc.
+// kiểm tra phiếu trước khi lưu: chỉ giữ câu có trên phiếu + đáp án hợp lệ,
+// bỏ câu điều kiện đang ẩn (C5, D3.11), thiếu câu bắt buộc thì từ chối
 
 export const CONTACT_MAX = 200;
 const OTHER_MAX = 200;
@@ -12,7 +12,7 @@ export function wantsContact(answers: Answers): boolean {
 
 function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== "string") return null;
-  // Bỏ ký tự điều khiển, gộp khoảng trắng.
+  // bỏ ký tự điều khiển, gộp khoảng trắng
   const text = value.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
   return text ? text.slice(0, max) : null;
 }

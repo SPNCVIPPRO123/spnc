@@ -1,7 +1,4 @@
-/* =========================================================
-   Bạn Đồng Hành – giao diện chung
-   Đổi màu chủ đạo: sửa các biến --brand-* bên dưới.
-   ========================================================= */
+/* giao diện chung, đổi màu chủ đạo thì sửa mấy biến --brand-* bên dưới */
 :root {
   --bg: #fbfaf6;
   --surface: #ffffff;
@@ -1940,9 +1937,7 @@ button {
   margin: 0;
 }
 
-/* =========================================================
-   Khung chat
-   ========================================================= */
+/* ---------- Khung chat ---------- */
 .chat-launcher {
   position: fixed;
   right: 24px;
@@ -2255,9 +2250,7 @@ button {
   text-align: center;
 }
 
-/* =========================================================
-   Máy tính bảng & điện thoại
-   ========================================================= */
+/* ---------- Tablet + điện thoại ---------- */
 @media (max-width: 1024px) {
   .topic-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -2803,9 +2796,7 @@ button {
   }
 }
 
-/* =========================================================
-   Truyện tranh "Chuyện của Mochi"
-   ========================================================= */
+/* ---------- Truyện Mochi ---------- */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -3380,7 +3371,7 @@ button {
   }
 }
 
-/* Tôn trọng người dùng chọn giảm chuyển động */
+/* prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -3391,7 +3382,7 @@ button {
   }
 }
 
-/* Khung mời để lại liên lạc sau khảo sát (components/ContactPrompt.tsx) */
+/* khung mời để lại liên lạc (ContactPrompt) */
 .contact-card,
 .contact-dialog {
   border: 1.5px solid #c9dcff;
@@ -4019,7 +4010,7 @@ button.cal-cell:hover {
     bottom: 10px;
   }
 }
-/* Trong phòng gọi, ẩn nút trò chuyện nổi để không che hình. */
+/* trong phòng gọi ẩn nút chat nổi cho khỏi che hình */
 body:has(.call) .chat-launcher {
   display: none;
 }
@@ -4037,7 +4028,7 @@ body:has(.call) .chat-launcher {
   }
 }
 
-/* Menu có 5 mục và nút đăng nhập/đăng xuất: từ 1080px trở xuống thu gọn thành nút ☰ để không bị tràn */
+/* menu 5 mục + nút đăng nhập: <= 1080px thì gom vào nút ☰ cho khỏi tràn */
 @media (max-width: 1080px) {
   .menu-toggle {
     display: inline-flex;
@@ -4079,7 +4070,7 @@ body:has(.call) .chat-launcher {
   }
 }
 
-/* Trên máy tính, nút Đăng xuất chỉ hiện biểu tượng cho menu đủ chỗ (chữ vẫn được trình đọc màn hình đọc) */
+/* trên máy tính nút Đăng xuất chỉ hiện icon cho đủ chỗ */
 @media (min-width: 1081px) {
   .nav-logout-text {
     position: absolute;
@@ -4091,9 +4082,7 @@ body:has(.call) .chat-launcher {
   }
 }
 
-/* =========================================================
-   Đọc nhanh 1 phút (tin tức)
-   ========================================================= */
+/* ---------- Đọc nhanh (tin tức) ---------- */
 .news-card-wrap {
   position: relative;
   display: flex;
@@ -4280,7 +4269,7 @@ body:has(.call) .chat-launcher {
   line-height: 1.35;
 }
 
-/* Trang chuyên viên: Đọc nhanh */
+/* trang CV: Đọc nhanh */
 .qa-list {
   display: flex;
   flex-direction: column;
@@ -4444,9 +4433,7 @@ body:has(.call) .chat-launcher {
   }
 }
 
-/* =========================================================
-   Đăng nhập bằng Google
-   ========================================================= */
+/* ---------- Đăng nhập Google ---------- */
 .login-google {
   display: flex;
   flex-direction: column;
@@ -4501,9 +4488,7 @@ body:has(.call) .chat-launcher {
   text-align: left;
 }
 
-/* =========================================================
-   Xưởng truyện Mochi (khu chuyên viên)
-   ========================================================= */
+/* ---------- Xưởng truyện (khu CV) ---------- */
 .staff-shell:has(.studio) {
   max-width: 1480px;
 }

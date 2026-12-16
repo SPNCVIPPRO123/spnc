@@ -4,8 +4,8 @@ import { isStaff } from "@/lib/staffAuth";
 import { currentStudent } from "@/lib/studentAuth";
 import { callTiming, type CallRole, type CallTiming } from "@/lib/videoCall";
 
-// Ai được vào phòng gọi video của một lịch hẹn: chỉ học sinh đã đặt lịch đó (theo tài khoản đang đăng nhập)
-// và chuyên viên đang đăng nhập. Lịch phải là lịch trực tuyến đã được xác nhận. Mọi yêu cầu đều kiểm tra lại.
+// ai được vào phòng gọi: HS đã đặt lịch đó + CV đang đăng nhập
+// lịch phải là online và đã xác nhận, request nào cũng check lại
 
 export type CallInfo = {
   id: string;
@@ -24,7 +24,7 @@ async function db() {
   return sql;
 }
 
-// vai = "cv" khi mở từ trang chuyên viên, để một máy đăng nhập cả hai vai (lúc chạy thử) vẫn vào đúng vai.
+// vai = "cv" khi mở từ trang CV, để lúc test 1 máy đăng nhập cả 2 vai vẫn vào đúng
 export async function callAccess(id: string, wanted?: string | null): Promise<CallInfo | CallDenied> {
   if (!/^[0-9a-f-]{36}$/.test(id)) return "khong-co";
   const q = await db();
@@ -48,7 +48,7 @@ export async function callAccess(id: string, wanted?: string | null): Promise<Ca
     if (student && appt && student.id === appt.student_id) role = "hs";
   }
   if (!role && wanted !== "hs" && (await isStaff())) role = "cv";
-  // Học sinh khác đang đăng nhập: báo không có phòng, không mời đăng nhập lại.
+  // HS khác đang đăng nhập thì báo ko có phòng thôi
   if (!role) return appt && !loggedIn ? "dang-nhap" : "khong-co";
   if (!appt || appt.mode !== "online") return "khong-co";
   if (appt.status !== "xac-nhan") return "chua-xac-nhan";
@@ -72,7 +72,7 @@ export async function postSignal(
 ): Promise<number | null> {
   const q = await db();
   if (kind === "hello") {
-    // Dọn tin bắt tay cũ (của các cuộc gọi đã qua) mỗi khi có người vào phòng.
+    // dọn tin bắt tay cũ mỗi lần có người vào phòng
     await q`DELETE FROM call_signals WHERE created_at < now() - interval '1 day'`;
   }
   const rows = (await q`
@@ -83,7 +83,7 @@ export async function postSignal(
   return rows.length ? Number(rows[0].id) : null;
 }
 
-// Tin của người bên kia, gửi sau tin số "after".
+// tin của bên kia, sau tin số "after"
 export async function readSignals(call: CallInfo, after: number): Promise<Signal[]> {
   const q = await db();
   const rows = (await q`

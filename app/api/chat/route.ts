@@ -7,27 +7,27 @@ export const runtime = "nodejs";
 
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
 
-// Giới hạn để tránh bị lạm dụng (mỗi lượt gọi AI đều tốn tiền).
-const MAX_HISTORY = 20; // số tin nhắn gần nhất gửi cho AI
-const MAX_CHARS = 2000; // độ dài tối đa của một tin nhắn
-const RATE_LIMIT = 15; // số tin nhắn tối đa…
-const RATE_WINDOW_MS = 60_000; // …trong 1 phút, cho mỗi địa chỉ IP
+// giới hạn chống spam (gọi AI lần nào cũng tốn tiền)
+const MAX_HISTORY = 20; // số tin gần nhất gửi cho AI
+const MAX_CHARS = 2000; // độ dài tối đa 1 tin
+const RATE_LIMIT = 15; // tối đa bao nhiêu tin...
+const RATE_WINDOW_MS = 60_000; // ...mỗi phút, mỗi IP
 
 const ERROR_TEXT =
   "Xin lỗi bạn, mình đang gặp trục trặc kỹ thuật nên chưa trả lời được. Bạn thử lại sau ít phút nhé. Nếu bạn đang cần hỗ trợ gấp, hãy gọi 111 (miễn phí, 24/7) hoặc tìm thầy cô, chuyên viên tâm lý của trường.";
 const REFUSAL_TEXT =
   "Mình chưa thể trả lời câu này. Nếu bạn đang có chuyện khó nói, chuyên viên tâm lý của trường luôn sẵn sàng lắng nghe, và bạn có thể chọn tham vấn ẩn danh.";
 
-// Khi bộ lọc của Gemini chặn câu trả lời cho một tin nhắn có dấu hiệu khủng hoảng: vẫn động viên và đưa số khẩn cấp.
+// Gemini chặn câu trả lời cho tin có dấu hiệu khủng hoảng -> vẫn động viên + đưa số khẩn cấp
 const CRISIS_FALLBACK =
   "Mình rất tiếc vì bạn đang phải trải qua cảm giác nặng nề như vậy. Bạn không phải chịu đựng một mình đâu. Nếu bạn đang nghĩ đến việc làm hại bản thân hoặc đang gặp nguy hiểm, hãy gọi ngay 111 (miễn phí, 24/7) hoặc 115, và nói với một người lớn bạn tin tưởng ở gần bạn. Bạn cũng có thể gặp chuyên viên tâm lý của trường. Mình vẫn ở đây, bạn muốn kể thêm cho mình nghe không?";
 
-// Nhắc thêm cho AI khi tin nhắn có dấu hiệu khủng hoảng.
+// nhắc thêm cho AI khi tin nhắn có dấu hiệu khủng hoảng
 const CRISIS_REMINDER =
   "Tin nhắn vừa rồi có thể chứa dấu hiệu khủng hoảng (tự hại, tự tử, bạo hành hoặc nguy hiểm). Hãy áp dụng mục 'Tình huống khẩn cấp' trong hướng dẫn.";
 
-// Chọn AI cho chatbot: có ANTHROPIC_API_KEY thì dùng Claude, không có thì dùng Gemini (GEMINI_API_KEY).
-// Muốn ép dùng Gemini dù đã có khóa Claude: đặt CHAT_PROVIDER=gemini.
+// có ANTHROPIC_API_KEY thì dùng Claude, ko thì Gemini
+// muốn ép dùng Gemini thì đặt CHAT_PROVIDER=gemini
 function chatProvider(): "claude" | "gemini" | null {
   const hasClaude = !!process.env.ANTHROPIC_API_KEY;
   const hasGemini = !!process.env.GEMINI_API_KEY;
@@ -36,10 +36,10 @@ function chatProvider(): "claude" | "gemini" | null {
   return hasGemini ? "gemini" : null;
 }
 
-// API key được SDK tự đọc từ biến môi trường ANTHROPIC_API_KEY. Chỉ tạo khi dùng Claude.
+// SDK tự đọc ANTHROPIC_API_KEY, chỉ tạo khi dùng Claude
 let anthropic: Anthropic | null = null;
 
-// Bộ đếm đơn giản trong bộ nhớ. Khi triển khai thật trên nhiều máy chủ nên dùng Redis/Upstash.
+// đếm trong RAM cho đơn giản, sau này chạy nhiều server thì chuyển sang Redis
 const requestLog = new Map<string, number[]>();
 
 function isRateLimited(ip: string): boolean {
@@ -55,7 +55,7 @@ function isRateLimited(ip: string): boolean {
   return recent.length > RATE_LIMIT;
 }
 
-// Kiểm tra dữ liệu trình duyệt gửi lên, chỉ giữ lại những tin nhắn hợp lệ.
+// lọc dữ liệu client gửi lên, chỉ giữ tin hợp lệ
 function parseMessages(body: unknown): ChatTurn[] | null {
   if (typeof body !== "object" || body === null) return null;
   const raw = (body as { messages?: unknown }).messages;
@@ -71,7 +71,7 @@ function parseMessages(body: unknown): ChatTurn[] | null {
     messages.push({ role, content: text });
   }
 
-  // API yêu cầu tin nhắn đầu tiên và cuối cùng đều của học sinh (user).
+  // API bắt tin đầu + tin cuối đều phải là của user
   while (messages.length > 0 && messages[0].role !== "user") messages.shift();
   if (messages.length === 0 || messages[messages.length - 1].role !== "user") return null;
   return messages;
@@ -116,12 +116,12 @@ export async function POST(req: Request) {
     messages: claudeMessages,
     output_config: { effort: "medium" },
     cache_control: { type: "ephemeral" },
-    // Nếu bộ lọc an toàn của model từ chối, tự động thử lại bằng model dự phòng.
+    // bị bộ lọc an toàn chặn thì thử lại bằng model dự phòng
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
   });
 
-  // Gửi câu trả lời về trình duyệt theo từng đoạn nhỏ, để chữ hiện dần như đang gõ.
+  // stream về client từng đoạn cho chữ hiện dần
   const encoder = new TextEncoder();
   const responseBody = new ReadableStream<Uint8Array>({
     async start(controller) {
@@ -141,7 +141,7 @@ export async function POST(req: Request) {
           send(sentText ? `\n\n${REFUSAL_TEXT}` : REFUSAL_TEXT);
         }
       } catch (err) {
-        // Học sinh đóng trang hoặc bấm dừng: không cần báo lỗi.
+        // HS đóng trang/bấm dừng thì thôi
         if (err instanceof Anthropic.APIUserAbortError) return;
 
         if (err instanceof Anthropic.AuthenticationError) {
@@ -172,7 +172,7 @@ export async function POST(req: Request) {
 
 const STREAM_HEADERS = { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" };
 
-// Trả lời bằng Gemini, gửi từng đoạn chữ về trình duyệt giống như với Claude.
+// trả lời bằng Gemini, stream giống bên Claude
 function geminiResponse(messages: ChatTurn[], crisis: boolean): Response {
   const system = crisis ? `${SYSTEM_PROMPT}\n\n${CRISIS_REMINDER}` : SYSTEM_PROMPT;
   const abort = new AbortController();

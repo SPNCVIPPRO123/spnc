@@ -1,18 +1,17 @@
 import "server-only";
 
-// Chatbot dùng Gemini (Google) khi web chưa có khóa Claude (ANTHROPIC_API_KEY).
-// Khóa: GEMINI_API_KEY. Model: GEMINI_CHAT_MODEL (mặc định gemini-flash-lite-latest, trả lời nhanh nhất).
-// Lưu ý: với gói Gemini miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm và nhân viên của họ có
-// thể đọc. Nên bật trả phí (billing) cho project Gemini trước khi cho học sinh dùng thật.
+// chatbot chạy bằng Gemini khi ko có ANTHROPIC_API_KEY
+// key: GEMINI_API_KEY, model: GEMINI_CHAT_MODEL (mặc định gemini-flash-lite-latest cho nhanh)
+// gói free thì Google được dùng nội dung gửi lên -> dùng thật thì nên bật billing
 
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
-// Câu trả lời bị bộ lọc an toàn của Gemini chặn (thường gặp khi học sinh nhắc chuyện tự hại).
+// bị bộ lọc an toàn của Gemini chặn (hay gặp khi HS nhắc chuyện tự hại)
 export class GeminiBlocked extends Error {}
 
-// Nới bộ lọc vừa phải để Gemini vẫn trả lời được những tâm sự nặng nề (nhưng vẫn chặn nội dung nguy hiểm rõ ràng).
+// nới bộ lọc 1 chút để vẫn trả lời được mấy tâm sự nặng, nội dung nguy hiểm rõ ràng thì vẫn chặn
 const SAFETY = [
   "HARM_CATEGORY_HARASSMENT",
   "HARM_CATEGORY_HATE_SPEECH",
@@ -27,7 +26,7 @@ type SseChunk = {
   promptFeedback?: { blockReason?: string };
 };
 
-// Trả về từng đoạn chữ của câu trả lời. Ném GeminiBlocked nếu bị bộ lọc chặn.
+// trả về từng đoạn chữ, bị chặn thì ném GeminiBlocked
 export async function* streamGeminiChat(system: string, turns: ChatTurn[], signal: AbortSignal): AsyncGenerator<string> {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("Chưa có GEMINI_API_KEY");

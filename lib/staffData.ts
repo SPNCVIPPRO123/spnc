@@ -3,8 +3,7 @@ import { ensureSchema, sql } from "@/lib/db";
 import { isStaff } from "@/lib/staffAuth";
 import type { Answers } from "@/lib/survey";
 
-// Mọi truy vấn phiếu đều đi qua file này và đều kiểm tra đăng nhập chuyên viên trước,
-// để không trang hay hành động nào vô tình trả dữ liệu cho người chưa đăng nhập.
+// mọi query phiếu đều qua đây và đều check đăng nhập CV trước
 
 export type Status = "moi" | "da-xu-ly";
 export type Filter = "tat-ca" | "canh-bao" | "moi";
@@ -15,12 +14,12 @@ export type SubmissionRow = {
   updated_at: string | Date;
   answers: Answers;
   contact: string | null;
-  nickname: string | null; // biệt danh, khi học sinh gửi phiếu lúc đang đăng nhập
+  nickname: string | null; // biệt danh, nếu HS đang đăng nhập lúc gửi
   urgent: boolean;
   safety: boolean;
   protection: boolean;
   status: Status;
-  contact_later?: boolean; // liên lạc để lại ở khung mời sau kết quả
+  contact_later?: boolean; // liên lạc để lại sau khi xem kết quả
   contact_at?: string | Date | null;
 };
 
@@ -38,7 +37,7 @@ export async function listSubmissions(filter: Filter, page: number) {
   const offset = (page - 1) * PAGE_SIZE;
   const alertsOnly = filter === "canh-bao";
   const newOnly = filter === "moi";
-  // Phiếu chưa xử lý có cảnh báo luôn nằm trên cùng: C5 "Có" trước, rồi các cảnh báo khác.
+  // phiếu chưa xử lý có cảnh báo lên đầu: C5 "Có" trước rồi tới mấy cảnh báo khác
   const rows = (await q`
     SELECT ss.id, ss.created_at, ss.updated_at, ss.answers, ss.contact, ss.contact_later, ss.urgent, ss.safety, ss.protection,
            ss.status, st.nickname
@@ -80,7 +79,7 @@ export async function deleteSubmission(id: string) {
   await q`DELETE FROM survey_submissions WHERE id = ${id}`;
 }
 
-// Dữ liệu cho file Excel: chỉ phiếu có để lại liên lạc (mặc định) hoặc mọi phiếu. Tối đa 5000 phiếu mới nhất.
+// dữ liệu cho file Excel: mặc định chỉ phiếu có để lại liên lạc, tối đa 5000 phiếu mới nhất
 export async function exportSubmissions(withContactOnly: boolean): Promise<SubmissionRow[]> {
   const q = await db();
   return (await q`

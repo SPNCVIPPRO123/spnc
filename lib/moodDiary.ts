@@ -2,8 +2,8 @@ import "server-only";
 import { ensureSchema, sql } from "@/lib/db";
 import type { MoodEntry, MoodKey } from "@/lib/moods";
 
-// Nhật ký cảm xúc: mỗi học sinh có tối đa một dòng cho mỗi ngày.
-// Chỉ chính học sinh đó xem được; trang chuyên viên không đọc bảng này.
+// nhật ký cảm xúc: mỗi HS mỗi ngày tối đa 1 dòng
+// chỉ HS đó xem được, trang CV ko đọc bảng này
 
 let ready: Promise<void> | null = null;
 
@@ -29,7 +29,7 @@ async function db() {
   return q;
 }
 
-// Các ngày nằm trong một trong các khoảng [từ, đến] (tháng đang xem và 7 ngày gần đây).
+// các ngày nằm trong mấy khoảng [từ, đến] (tháng đang xem + 7 ngày gần nhất)
 export async function moodEntries(
   studentId: string,
   ranges: [string, string][],

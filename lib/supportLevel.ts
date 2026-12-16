@@ -9,16 +9,16 @@ import {
   type DassKey,
 } from "@/lib/survey";
 
-// Sau khi gửi phiếu: quyết định nên mời học sinh để lại liên lạc theo kiểu "cần hỗ trợ sớm" hay kiểu nhẹ nhàng,
-// và tóm tắt những điểm nổi bật bằng lời mềm mỏng (không dùng nhãn bệnh, không chẩn đoán).
-// Dùng chung cho trang kết quả của học sinh và file Excel của chuyên viên, để hai bên thấy cùng một mức.
+// sau khi gửi phiếu: mời để lại liên lạc kiểu "cần hỗ trợ sớm" hay kiểu nhẹ nhàng,
+// kèm tóm tắt mấy điểm nổi bật (lời mềm, ko dán nhãn bệnh, ko chẩn đoán)
+// trang kết quả của HS với file Excel của CV dùng chung hàm này để 2 bên thấy cùng 1 mức
 
 export type SupportLevel = {
-  high: boolean; // nên để chuyên viên liên hệ sớm
-  points: string[]; // những điểm nổi bật, viết cho học sinh đọc
+  high: boolean; // nên để CV liên hệ sớm
+  points: string[]; // viết cho HS đọc
 };
 
-// Mức 3–4 ("Cao", "Rất cao") là mức hiện màu đỏ trên trang kết quả.
+// mức 3-4 (Cao, Rất cao) là mức đỏ trên trang kết quả
 const RED_LEVEL = 3;
 
 export function supportLevel(answers: Answers): SupportLevel {

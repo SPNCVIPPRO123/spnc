@@ -1,8 +1,8 @@
 import "server-only";
 
-// Tạo file Excel (.xlsx) một trang tính, không cần thư viện ngoài.
-// File .xlsx là một file zip chứa vài file XML; ở đây các file được ghi vào zip không nén (đủ cho vài nghìn dòng).
-// Mọi ô đều là chữ (inline string), nên nội dung học sinh gõ không bao giờ bị Excel hiểu thành công thức.
+// tự tạo file .xlsx 1 sheet, ko cần thư viện
+// xlsx thực ra là file zip chứa mấy file XML, ở đây ghi zip ko nén (vài nghìn dòng vẫn ổn)
+// ô nào cũng là chữ (inline string) nên HS gõ gì Excel cũng ko hiểu thành công thức
 
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -31,10 +31,10 @@ function zip(files: { name: string; data: string }[]): Buffer {
 
     const local = Buffer.alloc(30);
     local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(20, 4); // phiên bản cần để giải nén
-    local.writeUInt16LE(0x0800, 6); // tên file dạng UTF-8
-    local.writeUInt16LE(0, 8); // không nén
-    local.writeUInt32LE(0x00210000, 10); // ngày 1/1/1980
+    local.writeUInt16LE(20, 4); // version cần để giải nén
+    local.writeUInt16LE(0x0800, 6); // tên file UTF-8
+    local.writeUInt16LE(0, 8); // ko nén
+    local.writeUInt32LE(0x00210000, 10); // 1/1/1980
     local.writeUInt32LE(crc, 14);
     local.writeUInt32LE(data.length, 18);
     local.writeUInt32LE(data.length, 22);
@@ -66,7 +66,7 @@ function zip(files: { name: string; data: string }[]): Buffer {
   return Buffer.concat([...parts, centralBuf, end]);
 }
 
-// Bỏ ký tự XML không cho phép rồi thay các ký tự đặc biệt.
+// bỏ ký tự XML ko hợp lệ + escape
 function esc(s: string): string {
   return s
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, "")

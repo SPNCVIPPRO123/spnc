@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-// Khu vực riêng cho chuyên viên: không cho công cụ tìm kiếm lập chỉ mục.
+// khu CV: ko cho Google index
 export const metadata: Metadata = {
   title: "Khu vực chuyên viên",
   robots: { index: false, follow: false },

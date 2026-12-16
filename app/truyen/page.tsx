@@ -6,11 +6,11 @@ import { publishedComics } from "@/lib/comicData";
 
 export const metadata = { title: "Chuyện của Mochi" };
 
-// Làm mới định kỳ cho chắc; đăng/gỡ truyện ở Xưởng cũng làm mới ngay trang này.
+// 1 phút làm mới 1 lần, đăng/gỡ truyện cũng làm mới luôn
 export const revalidate = 60;
 
 export default async function StoriesPage() {
-  // Truyện chuyên viên tạo ở Xưởng truyện (mới nhất trước), rồi tới truyện mẫu.
+  // truyện CV làm (mới nhất trước) rồi tới truyện mẫu
   const stories = [...(await publishedComics()).map((c) => toStory(c.id, c.story)), ...STORIES];
   return (
     <>

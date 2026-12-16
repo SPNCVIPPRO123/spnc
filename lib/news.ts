@@ -1,6 +1,6 @@
-// Lấy tin tức tự động từ Cổng thông tin Công tác xã hội & Tư vấn tâm lý trường học (Bộ GD&ĐT).
-// Trang nguồn làm bằng WordPress nên có sẵn API trả dữ liệu dạng JSON (tiêu đề, ngày, ảnh, tóm tắt).
-// Web chỉ hiển thị tóm tắt và dẫn link về bài gốc, không sao chép toàn bộ bài viết.
+// lấy tin tự động từ trang CTXH & TVTL trường học của Bộ GD&ĐT
+// trang đó làm bằng WordPress nên có sẵn API JSON
+// chỉ hiện tóm tắt + link về bài gốc, ko chép nguyên bài
 
 export const NEWS_SOURCE = {
   name: "Cổng thông tin Công tác xã hội & Tư vấn tâm lý trường học – Bộ GD&ĐT",
@@ -9,10 +9,10 @@ export const NEWS_SOURCE = {
   listUrl: "https://moet-congtacxahoi-tuvantamly.edu.vn/hoi-dap/tin-tuc/tin-tuc-chung/",
 };
 
-// Tự lấy tin mới sau mỗi khoảng thời gian này (giây). 3600 = 1 giờ.
+// bao lâu lấy tin mới 1 lần (giây), 3600 = 1 tiếng
 export const NEWS_REVALIDATE_SECONDS = 3600;
 
-// Các mục tin hiển thị thành tab trên trang /tin-tuc. `id` là mã danh mục trên trang nguồn.
+// các tab ở /tin-tuc, id = mã danh mục bên trang nguồn
 export const NEWS_CATEGORIES = [
   { slug: "tat-ca", label: "Tất cả tin tức", id: 69 },
   { slug: "tu-van-tam-ly", label: "Tư vấn tâm lý", id: 70 },
@@ -26,13 +26,13 @@ export type NewsItem = {
   id: number;
   title: string;
   excerpt: string;
-  date: string; // dạng 12/10/2026
+  date: string; // vd 12/10/2026
   link: string;
   image: string | null;
   tag: string | null;
 };
 
-// Nhãn hiển thị trên thẻ tin, dựa vào danh mục của bài viết.
+// nhãn trên thẻ tin, theo danh mục
 const TAGS: Record<number, string> = {
   70: "Tư vấn tâm lý",
   109: "Tư vấn tâm lý",
@@ -113,7 +113,7 @@ function toNewsItem(post: WpPost): NewsItem {
   };
 }
 
-// Địa chỉ API trả về `limit` bài mới nhất trong một danh mục.
+// link API lấy `limit` bài mới nhất của 1 danh mục
 export function newsApiUrl(categoryId: number, limit: number): string {
   return (
     `${NEWS_SOURCE.url}/wp-json/wp/v2/posts?categories=${categoryId}&per_page=${limit}` +
@@ -121,15 +121,15 @@ export function newsApiUrl(categoryId: number, limit: number): string {
   );
 }
 
-// Chuyển dữ liệu WordPress thành danh sách tin để hiển thị.
+// đổi dữ liệu WordPress sang dạng mình dùng
 export function parseNews(data: unknown): NewsItem[] {
   if (!Array.isArray(data)) throw new Error("Dữ liệu tin tức không đúng định dạng");
   return (data as WpPost[]).map(toNewsItem);
 }
 
-// Máy chủ lấy tin (chạy khi build và mỗi giờ một lần).
-// Trả về null nếu không lấy được, ví dụ máy chủ Vercel ở nước ngoài bị trang nguồn chặn;
-// khi đó trình duyệt của người xem sẽ tự lấy tin (xem components/ClientNews.tsx).
+// server lấy tin (lúc build + mỗi tiếng)
+// lấy ko được thì trả null (server Vercel ở nước ngoài hay bị chặn),
+// lúc đó trình duyệt tự lấy (xem ClientNews.tsx)
 export async function getNews(categoryId: number, limit = 12): Promise<NewsItem[] | null> {
   try {
     const res = await fetch(newsApiUrl(categoryId, limit), {
