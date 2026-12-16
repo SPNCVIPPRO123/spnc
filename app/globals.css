@@ -1876,6 +1876,12 @@ button {
   gap: 40px;
   padding-bottom: 48px;
 }
+/* chưa có địa chỉ phòng thì footer còn 3 cột */
+@media (min-width: 1025px) {
+  .footer-grid.no-room {
+    grid-template-columns: 1.5fr 1fr 1.2fr;
+  }
+}
 .site-footer .brand {
   color: #fff;
 }

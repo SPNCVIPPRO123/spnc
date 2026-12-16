@@ -83,7 +83,7 @@ export default async function StaffAppointmentsPage({ searchParams }: { searchPa
                 <div className="staff-row-meta">
                   <span>Học sinh: {a.nickname ? `“${a.nickname}” (biệt danh)` : "tài khoản đã xóa"}</span>
                   <span>Đặt lúc {formatTime(a.created_at)}</span>
-                  {a.mode === "offline" && <span>{BOOKING.offlinePlace}</span>}
+                  {a.mode === "offline" && BOOKING.offlinePlace && <span>{BOOKING.offlinePlace}</span>}
                 </div>
                 <p className="staff-contact">
                   {a.contact ? (

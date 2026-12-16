@@ -15,7 +15,7 @@ import {
   Sprout,
 } from "lucide-react";
 import { OpenChatButton } from "@/components/ChatWidget";
-import { siteConfig } from "@/lib/siteConfig";
+import { roomLabel, siteConfig } from "@/lib/siteConfig";
 import {
   DASS_INFO,
   LEVEL_LABELS,
@@ -124,7 +124,7 @@ export default function SurveyResults({
                 </a>
               ))}
             </div>
-            <p className="small">Phòng tư vấn của trường: {siteConfig.counselingRoom}</p>
+            {siteConfig.counselingRoom && <p className="small">Phòng tư vấn của trường: {siteConfig.counselingRoom}</p>}
           </div>
         </div>
       )}
@@ -261,8 +261,8 @@ export default function SurveyResults({
           </p>
         ) : (
           <p>
-            Phiếu của em <strong>chưa được gửi</strong> tới chuyên viên. Em hãy <strong>in kết quả này</strong> mang tới
-            {siteConfig.counselingRoom}, hoặc bấm “Xem lại câu trả lời” để thử gửi lại.
+            Phiếu của em <strong>chưa được gửi</strong> tới chuyên viên. Em hãy <strong>in kết quả này</strong> mang tới{" "}
+            {roomLabel}, hoặc bấm “Xem lại câu trả lời” để thử gửi lại.
           </p>
         )}
       </div>

@@ -88,7 +88,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
                 </div>
                 <div className="staff-row-meta">
                   <span>{MODE_LABELS[a.mode]}</span>
-                  {a.mode === "offline" && <span>{BOOKING.offlinePlace}</span>}
+                  {a.mode === "offline" && BOOKING.offlinePlace && <span>{BOOKING.offlinePlace}</span>}
                 </div>
                 {a.mode === "online" && a.status === "xac-nhan" && callTiming(a.starts_at, now, a.call_opened_at) !== "het" && (
                   <p className="call-entry">

@@ -263,8 +263,9 @@ function SectionStep({
             <Phone size={20} aria-hidden="true" />
             <p>
               Nếu em đang có những suy nghĩ này, em không phải chịu đựng một mình. Hãy nói ngay với thầy cô, chuyên viên
-              tư vấn hoặc một người lớn em tin. Phòng tư vấn của trường: {siteConfig.counselingRoom}. Tổng đài quốc gia
-              bảo vệ trẻ em: <a href="tel:111">111</a>. Nếu đang gặp nguy hiểm: gọi <a href="tel:115">115</a>.
+              tư vấn hoặc một người lớn em tin.
+              {siteConfig.counselingRoom && ` Phòng tư vấn của trường: ${siteConfig.counselingRoom}.`} Tổng đài quốc
+              gia bảo vệ trẻ em: <a href="tel:111">111</a>. Nếu đang gặp nguy hiểm: gọi <a href="tel:115">115</a>.
             </p>
           </div>
         )}

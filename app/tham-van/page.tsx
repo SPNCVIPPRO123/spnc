@@ -24,7 +24,7 @@ const OPTIONS = [
     icon: School,
     tone: "mint",
     title: "Gặp trực tiếp",
-    text: `${siteConfig.counselingRoom}. Bạn nên đặt lịch trước để chuyên viên chờ sẵn.`,
+    text: `${siteConfig.counselingRoom || "Gặp chuyên viên ở phòng tư vấn của trường"}. Bạn nên đặt lịch trước để chuyên viên chờ sẵn.`,
     status: "Đang hoạt động",
   },
 ];

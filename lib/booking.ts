@@ -19,7 +19,7 @@ export const BOOKING = {
   perSlot: 1,
   // mỗi HS giữ tối đa mấy lịch cùng lúc (đang chờ + đã xác nhận)
   maxActivePerStudent: 2,
-  // địa điểm tạm, lấy từ siteConfig
+  // lấy từ siteConfig, chưa có địa chỉ thì rỗng
   offlinePlace: siteConfig.counselingRoom,
 };
 
@@ -120,6 +120,6 @@ export function googleCalendarUrl(startsAt: string | Date, mode: Mode, staffNote
     details,
     ctz: "Asia/Ho_Chi_Minh",
   });
-  if (mode === "offline") params.set("location", BOOKING.offlinePlace);
+  if (mode === "offline" && BOOKING.offlinePlace) params.set("location", BOOKING.offlinePlace);
   return `https://calendar.google.com/calendar/render?${params}`;
 }

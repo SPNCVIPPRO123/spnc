@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Send } from "lucide-react";
-import { siteConfig } from "@/lib/siteConfig";
+import { roomLabel } from "@/lib/siteConfig";
 import { CONTACT_MAX, wantsContact } from "@/lib/submission";
 import type { Answers } from "@/lib/survey";
 
@@ -125,7 +125,7 @@ export default function SurveySubmit({
         <div className="survey-support" role="alert">
           <p>
             Chưa gửi được phiếu, có thể do mạng chập chờn. Em thử gửi lại nhé. Nếu vẫn không được, em vẫn xem được kết
-            quả và có thể in ra mang tới {siteConfig.counselingRoom}.
+            quả và có thể in ra mang tới {roomLabel}.
           </p>
         </div>
       )}

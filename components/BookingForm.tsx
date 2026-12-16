@@ -45,7 +45,7 @@ export default function BookingForm({ days }: { days: BookingDay[] }) {
             <span>
               <School size={22} aria-hidden="true" />
               <b>Gặp trực tiếp</b>
-              <small>{BOOKING.offlinePlace}</small>
+              <small>{BOOKING.offlinePlace || "Gặp chuyên viên ở phòng tư vấn của trường."}</small>
             </span>
           </label>
         </div>

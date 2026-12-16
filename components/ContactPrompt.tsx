@@ -157,9 +157,11 @@ export default function ContactPrompt({ answers, urgent }: { answers: Answers; u
           <strong>Hoặc em chủ động liên hệ với chúng mình:</strong>
         </p>
         <ul>
-          <li>
-            <MapPin size={16} aria-hidden="true" /> {siteConfig.counselingRoom}
-          </li>
+          {siteConfig.counselingRoom && (
+            <li>
+              <MapPin size={16} aria-hidden="true" /> {siteConfig.counselingRoom}
+            </li>
+          )}
           {siteConfig.contact.phone && (
             <li>
               <Phone size={16} aria-hidden="true" />{" "}

@@ -4,8 +4,8 @@ export const siteConfig = {
   schoolName: "Trường THCS – THPT ABC",
   botName: "Bạn Đồng Hành",
 
-  // liên hệ phòng tham vấn (hiện cho HS)
-  counselingRoom: "Phòng Tham vấn tâm lý, tầng 2 nhà A, mở cửa giờ hành chính các ngày trong tuần",
+  // địa chỉ phòng tham vấn (hiện cho HS), chưa có thì để "" -> chỗ nào có địa chỉ sẽ tự ẩn
+  counselingRoom: "" as string,
 
   // cách liên lạc CV, hiện ở khung mời sau khi làm khảo sát, ô nào để trống thì ko hiện
   // đang dùng thông tin giả (demo: true thì hiện thêm dòng "thông tin minh họa")
@@ -28,3 +28,6 @@ export const siteConfig = {
     { number: "113", label: "Công an" },
   ],
 } as const;
+
+// chỗ nào cần nhắc tới phòng mà chưa có địa chỉ thì ghi chung chung
+export const roomLabel = siteConfig.counselingRoom || "phòng tư vấn của trường";

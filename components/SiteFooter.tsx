@@ -6,7 +6,7 @@ import { siteConfig } from "@/lib/siteConfig";
 export default function SiteFooter() {
   return (
     <footer className="site-footer">
-      <div className="container footer-grid">
+      <div className={`container footer-grid${siteConfig.counselingRoom ? "" : " no-room"}`}>
         <div className="footer-brand">
           <Link href="/" className="brand">
             <LogoMark />
@@ -48,10 +48,12 @@ export default function SiteFooter() {
           </ul>
         </div>
 
-        <div>
-          <h3>Gặp trực tiếp</h3>
-          <p>{siteConfig.counselingRoom}</p>
-        </div>
+        {siteConfig.counselingRoom && (
+          <div>
+            <h3>Gặp trực tiếp</h3>
+            <p>{siteConfig.counselingRoom}</p>
+          </div>
+        )}
 
         <div>
           <h3>Cần hỗ trợ khẩn cấp?</h3>
