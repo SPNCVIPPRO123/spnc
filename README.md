@@ -38,7 +38,8 @@ Claude API → câu trả lời hiện dần trên màn hình
 | `app/globals.css` | Giao diện: màu sắc, bo góc, bố cục (đổi màu chủ đạo ở các biến `--brand-*` đầu file) | Tuỳ ý |
 | `components/` | Thanh menu, chân trang, logo, khung chat, thẻ tin tức | Tuỳ ý |
 | `lib/survey.ts` | Toàn bộ câu hỏi khảo sát (giữ mã câu như phiếu giấy) và cách tính kết quả DASS-21 (tên thang chỉ ghi trong mã, học sinh không thấy) | ✅ Sửa câu hỏi ở đây |
-| `lib/comics.ts` | Truyện tranh "Chuyện của Mochi" (trang `/truyen`): lời thoại, bối cảnh, ngã rẽ và Góc chuyên viên. Thêm truyện mới chỉ cần sửa chữ ở đây | ✅ Sửa truyện ở đây |
+| `lib/comics.ts` | Truyện tranh "Chuyện của Mochi" (trang `/truyen`): truyện mẫu và cách ghép các khung thành truyện có ngã rẽ. Truyện mới thì chuyên viên tự làm ở Xưởng truyện, không cần sửa code | Tuỳ ý |
+| `components/studio/`, `lib/comicStudio.ts`, `lib/comicData.ts` | Xưởng truyện Mochi: trình kéo thả, kiểm tra truyện trước khi đăng, lưu truyện vào cơ sở dữ liệu | Chỉ sửa khi đã hiểu code |
 | `lib/news.ts` | Tin tức tự động lấy từ Cổng thông tin CTXH & TVTL trường học (Bộ GD&ĐT), cập nhật mỗi giờ; đổi các mục tin ở `NEWS_CATEGORIES` | Tuỳ ý |
 | `lib/gemini.ts`, `lib/quickRead*.ts` | Đọc nhanh cho tin tức: lời dặn Gemini cách viết thẻ, lưu và đăng thẻ | Sửa lời dặn ở `lib/gemini.ts` |
 | `app/api/chat/route.ts` | Phần máy chủ gọi AI | Chỉ sửa khi đã hiểu code |
@@ -172,6 +173,21 @@ Muốn đổi model thì thêm `GEMINI_MODEL` (mặc định `gemini-flash-lates
 > ⚠️ Gemini chỉ được dùng cho bài báo công khai của Bộ (`lib/gemini.ts`). Không gửi tin nhắn, phiếu hay bất kỳ thông tin nào của
 > học sinh qua Gemini: với gói miễn phí, Google có thể dùng dữ liệu gửi lên và nhân viên của Google có thể đọc. Điều khoản Gemini API
 > cũng hạn chế dùng cho web có người dưới 18 tuổi truy cập; nhóm cần giữ văn bản đồng ý của Google.
+
+## Xưởng truyện Mochi
+
+Chuyên viên tự làm truyện tranh tình huống, không cần biết code: **Trang chuyên viên → Xưởng truyện Mochi** (`/chuyen-vien/truyen`).
+
+1. **Tạo truyện mới** (khung trắng) hoặc **Sửa từ truyện mẫu** (sao chép truyện "Nhóm chat im lặng" để sửa lại).
+2. Mỗi truyện có 3 phần: **Mở đầu** → **Ngã rẽ** (câu hỏi và 2–4 lựa chọn, đánh dấu lựa chọn tốt / chưa tốt) → **Kết**.
+   Lựa chọn chưa tốt có vài khung riêng cho thấy chuyện gì xảy ra, rồi mời học sinh chọn lại.
+3. Trong từng khung: bấm chọn **phông nền**, **kéo nhân vật** (Mochi, Su, Kiên, Ly, Mẹ, Cô Hạnh) và **bong bóng thoại** vào khung,
+   kéo để đổi chỗ, bấm vào để đổi nét mặt, cỡ, người nói và gõ lời thoại. Có thể thêm điện thoại (tin nhắn, bình luận).
+   **Nhân bản** khung rồi chỉ đổi nét mặt, lời thoại sẽ nhanh hơn làm lại từ đầu.
+4. **Xem thử** để đọc như học sinh, **Lưu**, rồi **Đăng cho học sinh**. Web sẽ báo nếu truyện còn thiếu (chưa có tên, chưa có lựa chọn
+   tốt, chưa có Góc chuyên viên…). Gỡ đăng lúc nào cũng được.
+
+Truyện lưu trong cơ sở dữ liệu Neon (cần `DATABASE_URL` như phần lưu phiếu). Nên làm trên máy tính hoặc laptop; điện thoại chỉ để đọc.
 
 ## Chi phí
 

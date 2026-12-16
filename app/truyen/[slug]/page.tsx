@@ -2,21 +2,31 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import ComicReader from "@/components/comic/ComicReader";
-import { STORIES, getStory } from "@/lib/comics";
+import { STORIES, getStory, toStory } from "@/lib/comics";
+import { publishedComic } from "@/lib/comicData";
 
-export const dynamicParams = false;
+// Truyện mẫu được dựng sẵn; truyện chuyên viên đăng (mã c-xxxxxxxx) được dựng khi có người mở lần đầu.
+export const dynamicParams = true;
+export const revalidate = 60;
 
 export function generateStaticParams() {
   return STORIES.map((s) => ({ slug: s.slug }));
 }
 
+async function findStory(slug: string) {
+  const builtIn = getStory(slug);
+  if (builtIn) return builtIn;
+  const row = await publishedComic(slug);
+  return row ? toStory(row.id, row.story) : undefined;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
-  const story = getStory((await params).slug);
+  const story = await findStory((await params).slug);
   return { title: story ? `${story.title} · Chuyện của Mochi` : "Chuyện của Mochi" };
 }
 
 export default async function StoryPage({ params }: { params: Promise<{ slug: string }> }) {
-  const story = getStory((await params).slug);
+  const story = await findStory((await params).slug);
   if (!story) notFound();
 
   return (

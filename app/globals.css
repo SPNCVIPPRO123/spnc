@@ -4500,3 +4500,536 @@ body:has(.call) .chat-launcher {
   margin: 0 0 16px;
   text-align: left;
 }
+
+/* =========================================================
+   Xưởng truyện Mochi (khu chuyên viên)
+   ========================================================= */
+.staff-shell:has(.studio) {
+  max-width: 1480px;
+}
+.studio-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.studio-row > div {
+  flex: 1;
+  min-width: 200px;
+}
+.studio-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-bottom: 12px;
+}
+.studio-top .staff-back {
+  margin: 0;
+}
+.studio-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.studio-dirty {
+  color: var(--coral-fg);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.studio-msg {
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--coral-bg);
+  color: var(--coral-fg);
+  font-weight: 600;
+}
+.studio-msg.is-ok {
+  background: var(--mint-bg);
+  color: var(--mint-fg);
+}
+.studio-msg ul {
+  margin: 6px 0 0;
+  padding-left: 1.2em;
+  font-weight: 500;
+}
+.studio-body {
+  display: grid;
+  grid-template-columns: 290px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.studio-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  position: sticky;
+  top: 88px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+}
+.studio-side h2 {
+  font-size: 1rem;
+  margin: 6px 0 0;
+}
+.studio label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.studio input:not([type="range"]):not([type="checkbox"]),
+.studio textarea,
+.studio select {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 400;
+  color: var(--ink);
+}
+.studio textarea {
+  resize: vertical;
+}
+.studio-sec {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.studio-sec span {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.studio-sec.is-active,
+.studio-option.is-active {
+  border-color: var(--brand);
+  background: var(--brand-50);
+}
+.studio-sec-label {
+  margin: 4px 0 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.studio-branch {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+}
+.studio-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+.studio-option.is-bad {
+  border-left: 4px solid var(--coral-fg);
+}
+.studio-option-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.studio-option-row select {
+  flex: 1;
+  font-size: 0.8rem !important;
+  padding: 5px 6px !important;
+}
+.studio-option-row .link-button {
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.studio-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.studio-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.studio-icon.is-danger:hover {
+  border-color: var(--coral-fg);
+  color: var(--coral-fg);
+}
+.studio-main {
+  min-width: 0;
+}
+.studio-strip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.studio-strip-head h2 {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.studio-strip-head > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.studio-strip {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 12px 2px;
+}
+.studio-thumb {
+  position: relative;
+  flex: 0 0 150px;
+  padding: 0;
+  border: 3px solid transparent;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+.studio-thumb.is-active {
+  border-color: var(--brand);
+}
+.studio-thumb .comic-panel {
+  animation: none;
+  pointer-events: none;
+}
+.studio-thumb .comic-art {
+  border-width: 2px;
+  box-shadow: none;
+  border-radius: 9px;
+}
+.studio-thumb .comic-note {
+  display: none;
+}
+.studio-thumb .comic-actor {
+  animation: none;
+}
+.studio-thumb-num {
+  position: absolute;
+  z-index: 5;
+  bottom: 6px;
+  right: 6px;
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #2d2a3e;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.studio-empty {
+  padding: 24px;
+  border: 1.5px dashed var(--line);
+  border-radius: 16px;
+  color: var(--muted);
+  text-align: center;
+}
+.studio-editor {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 260px;
+  gap: 16px;
+  align-items: start;
+}
+.studio-palette,
+.studio-props {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.studio-props h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+.studio-scenes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.studio-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border: 2px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.68rem;
+  cursor: grab;
+}
+.studio-scene svg,
+.studio-scene .comic-scene {
+  position: static;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  border-radius: 5px;
+}
+.studio-scene.is-active {
+  border-color: var(--brand);
+}
+.studio-chars {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.studio-char {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: grab;
+}
+.studio-char .comic-actor-art {
+  width: 44px;
+}
+.studio-char:hover,
+.studio-scene:hover,
+.studio-bubble-btn:hover {
+  border-color: var(--brand-400);
+}
+.studio-bubbles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.studio-bubble-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 2px solid #2d2a3e;
+  border-radius: 16px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: grab;
+}
+.studio-bubble-btn.is-think {
+  border-style: dashed;
+  border-radius: 999px;
+  font-style: italic;
+  font-weight: 500;
+}
+.studio-canvas {
+  min-width: 0;
+}
+.studio-canvas .comic-panel {
+  animation: none;
+}
+.comic-edit .comic-actors {
+  pointer-events: auto;
+}
+.comic-edit .comic-actor {
+  animation: none;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.comic-edit .comic-bubble {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.comic-edit .comic-actor:active,
+.comic-edit .comic-bubble:active {
+  cursor: grabbing;
+}
+.comic-edit .comic-actor.is-selected .comic-actor-art {
+  outline: 3px dashed var(--brand-400);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+.comic-edit .comic-bubble.is-selected {
+  outline: 3px dashed var(--brand-400);
+  outline-offset: 3px;
+}
+.comic-edit .comic-phone {
+  pointer-events: none;
+}
+/* Bong bóng đặt tự do (kéo thả) */
+.comic-bubble.is-free {
+  position: absolute;
+  z-index: 2;
+  max-width: none;
+}
+.comic-actor.is-free {
+  right: auto;
+}
+.studio-moods {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.studio-moods button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 0;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.62rem;
+  cursor: pointer;
+}
+.studio-moods button .comic-actor-art {
+  width: 36px;
+}
+.studio-moods button.is-active {
+  border-color: var(--brand);
+  background: var(--brand-50);
+}
+.studio-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.studio-toggle button {
+  padding: 7px;
+  border: 1.5px solid var(--line);
+  border-radius: 9px;
+  background: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.studio-toggle button.is-active {
+  border-color: var(--brand);
+  background: var(--brand-50);
+  color: var(--brand);
+}
+.studio-check {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 6px !important;
+}
+.studio-phone {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: var(--tint);
+}
+.studio-phone-msg {
+  display: grid;
+  grid-template-columns: 92px 1fr 32px;
+  gap: 4px;
+  align-items: center;
+}
+.studio-phone-msg select {
+  font-size: 0.78rem !important;
+  padding: 5px 4px !important;
+}
+.studio-delete {
+  margin-top: 24px;
+}
+.studio-delete .link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--coral-fg);
+}
+.studio-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow-y: auto;
+  padding: 24px 16px;
+  background: rgba(22, 30, 40, 0.6);
+}
+.studio-preview-box {
+  position: relative;
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 24px 20px;
+  border-radius: 22px;
+  background: var(--bg);
+}
+.studio-preview-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.studio-preview-title {
+  font-size: 1.6rem;
+  margin: 8px 0 16px;
+}
+@media (max-width: 1250px) {
+  .studio-editor {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .studio-props {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 900px) {
+  .studio-body,
+  .studio-editor {
+    grid-template-columns: 1fr;
+  }
+  .studio-side {
+    position: static;
+    max-height: none;
+  }
+  .studio-scenes {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .studio-chars {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}

@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { ArrowRight, BookHeart } from "lucide-react";
 import { ComicActor } from "@/components/comic/ComicPanel";
-import { STORIES, UPCOMING_TOPICS } from "@/lib/comics";
+import { STORIES, UPCOMING_TOPICS, toStory } from "@/lib/comics";
+import { publishedComics } from "@/lib/comicData";
 
 export const metadata = { title: "Chuyện của Mochi" };
 
-export default function StoriesPage() {
+// Làm mới định kỳ cho chắc; đăng/gỡ truyện ở Xưởng cũng làm mới ngay trang này.
+export const revalidate = 60;
+
+export default async function StoriesPage() {
+  // Truyện chuyên viên tạo ở Xưởng truyện (mới nhất trước), rồi tới truyện mẫu.
+  const stories = [...(await publishedComics()).map((c) => toStory(c.id, c.story)), ...STORIES];
   return (
     <>
       <section className="page-hero tone-lavender">
@@ -24,7 +30,7 @@ export default function StoriesPage() {
       <section className="section comic-list-section">
         <div className="container">
           <div className="comic-list">
-            {STORIES.map((s) => (
+            {stories.map((s) => (
               <Link key={s.slug} href={`/truyen/${s.slug}`} className="comic-card">
                 <span className="comic-card-cover" aria-hidden="true">
                   <ComicActor actor={{ who: "mochi", mood: s.coverMood, at: "center" }} size={120} />
