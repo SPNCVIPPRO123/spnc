@@ -3,11 +3,10 @@ import { ExternalLink, Info, Newspaper } from "lucide-react";
 import ClientNews from "@/components/ClientNews";
 import NewsCard from "@/components/NewsCard";
 import { getNews, NEWS_CATEGORIES, NEWS_SOURCE, type NewsCategory } from "@/lib/news";
-import { publishedQuickReads } from "@/lib/quickReadData";
 
 // dùng chung cho /tin-tuc và /tin-tuc/<chủ đề>
 export default async function NewsPage({ category }: { category: NewsCategory }) {
-  const [items, quick] = await Promise.all([getNews(category.id, 12), publishedQuickReads()]);
+  const items = await getNews(category.id, 12);
 
   return (
     <>
@@ -44,11 +43,11 @@ export default async function NewsPage({ category }: { category: NewsCategory })
 
           {!items ? (
             // server ko lấy được tin thì để trình duyệt tự lấy
-            <ClientNews categoryId={category.id} limit={12} quick={quick} />
+            <ClientNews categoryId={category.id} limit={12} />
           ) : items.length > 0 ? (
             <div className="news-grid">
               {items.map((item) => (
-                <NewsCard key={item.id} item={item} quick={quick[item.id]} />
+                <NewsCard key={item.id} item={item} />
               ))}
             </div>
           ) : (

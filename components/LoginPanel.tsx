@@ -2,7 +2,6 @@
 
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { GraduationCap, LockKeyhole, UserRound } from "lucide-react";
-import GoogleIcon from "@/components/GoogleIcon";
 import PasswordInput from "@/components/PasswordInput";
 import { staffLogin, studentLogin, studentRegister, type FormState } from "@/app/dang-nhap/actions";
 
@@ -14,15 +13,7 @@ const TABS: { id: LoginTab; label: string; icon: typeof UserRound }[] = [
   { id: "chuyen-vien", label: "Chuyên viên", icon: LockKeyhole },
 ];
 
-export default function LoginPanel({
-  initialTab,
-  next,
-  google = false,
-}: {
-  initialTab: LoginTab;
-  next?: string;
-  google?: boolean;
-}) {
+export default function LoginPanel({ initialTab, next }: { initialTab: LoginTab; next?: string }) {
   const [tab, setTab] = useState<LoginTab>(initialTab);
 
   return (
@@ -41,35 +32,9 @@ export default function LoginPanel({
           </button>
         ))}
       </div>
-      {tab === "dang-nhap" && (
-        <>
-          {google && <GoogleButton next={next} />}
-          <StudentLoginForm next={next} onRegister={() => setTab("dang-ky")} />
-        </>
-      )}
-      {tab === "dang-ky" && (
-        <>
-          {google && <GoogleButton next={next} />}
-          <StudentRegisterForm next={next} google={google} />
-        </>
-      )}
+      {tab === "dang-nhap" && <StudentLoginForm next={next} onRegister={() => setTab("dang-ky")} />}
+      {tab === "dang-ky" && <StudentRegisterForm next={next} />}
       {tab === "chuyen-vien" && <StaffLoginForm />}
-    </div>
-  );
-}
-
-// đăng nhập Google: dùng <a> thường để chuyển hẳn sang trang Google
-function GoogleButton({ next }: { next?: string }) {
-  const href = `/api/dang-nhap-google${next ? `?next=${encodeURIComponent(next)}` : ""}`;
-  return (
-    <div className="login-google">
-      <a className="btn btn-google" href={href}>
-        <GoogleIcon /> Đăng nhập bằng Google
-      </a>
-      <p className="survey-muted small">Không cần nhớ mật khẩu. Web không lấy email, tên hay ảnh Google của em.</p>
-      <p className="login-or">
-        <span>hoặc dùng tài khoản của web</span>
-      </p>
     </div>
   );
 }
@@ -125,7 +90,7 @@ function StudentLoginForm({ next, onRegister }: { next?: string; onRegister: () 
   );
 }
 
-function StudentRegisterForm({ next, google }: { next?: string; google?: boolean }) {
+function StudentRegisterForm({ next }: { next?: string }) {
   const { state, pending, onSubmit } = useLoginAction(studentRegister);
   return (
     <form onSubmit={onSubmit} className="login-form">
@@ -170,9 +135,7 @@ function StudentRegisterForm({ next, google }: { next?: string; google?: boolean
         {pending ? "Đang tạo…" : "Tạo tài khoản"}
       </button>
       <p className="survey-muted small">
-        {google
-          ? "Web không hỏi email hay số điện thoại. Để lấy lại tài khoản khi quên mật khẩu, em vào trang Tài khoản và bấm “Liên kết Gmail”."
-          : "Web không hỏi email hay số điện thoại, nên nếu quên mật khẩu thì không lấy lại được. Em hãy ghi nhớ cẩn thận nhé."}
+        Web không hỏi email hay số điện thoại, nên nếu quên mật khẩu thì không lấy lại được. Em hãy ghi nhớ cẩn thận nhé.
       </p>
     </form>
   );

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookHeart, CalendarDays, FileSpreadsheet, LogOut, Zap } from "lucide-react";
+import { BookHeart, CalendarDays, FileSpreadsheet, LogOut } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
 import { AlertBadges, StatusBadge, formatTime } from "@/components/StaffBadges";
 import { hasDatabase } from "@/lib/db";
@@ -51,9 +51,6 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           </Link>
           <Link href="/chuyen-vien/truyen" className="btn btn-soft btn-sm">
             <BookHeart size={16} aria-hidden="true" /> Xưởng truyện Mochi
-          </Link>
-          <Link href="/chuyen-vien/doc-nhanh" className="btn btn-soft btn-sm">
-            <Zap size={16} aria-hidden="true" /> Đọc nhanh cho tin tức
           </Link>
           {/* dùng <a> chứ ko dùng Link để tải file */}
           <a className="btn btn-primary btn-sm" href="/chuyen-vien/xuat-excel" download>

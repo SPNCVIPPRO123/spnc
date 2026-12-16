@@ -4,19 +4,10 @@ import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import NewsCard from "@/components/NewsCard";
 import { NEWS_SOURCE, newsApiUrl, parseNews, type NewsItem } from "@/lib/news";
-import type { QuickCard } from "@/lib/quickRead";
 
 // dự phòng khi server ko lấy được tin: trình duyệt người xem (ở VN) tự lấy từ trang của Bộ
 // trang đó có bật CORS nên lấy được
-export default function ClientNews({
-  categoryId,
-  limit,
-  quick = {},
-}: {
-  categoryId: number;
-  limit: number;
-  quick?: Record<number, QuickCard[]>;
-}) {
+export default function ClientNews({ categoryId, limit }: { categoryId: number; limit: number }) {
   const [items, setItems] = useState<NewsItem[] | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -73,7 +64,7 @@ export default function ClientNews({
   return (
     <div className="news-grid">
       {items.map((item) => (
-        <NewsCard key={item.id} item={item} quick={quick[item.id]} />
+        <NewsCard key={item.id} item={item} />
       ))}
     </div>
   );

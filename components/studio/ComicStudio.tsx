@@ -322,7 +322,7 @@ export default function ComicStudio({
         <a href="/chuyen-vien/truyen" className="link-button staff-back">
           <ArrowLeft size={16} aria-hidden="true" /> Danh sách truyện
         </a>
-        <span className={`qa-status ${published ? "is-live" : "is-draft"}`}>{published ? "Đã đăng" : "Bản nháp"}</span>
+        <span className={`studio-status ${published ? "is-live" : "is-draft"}`}>{published ? "Đã đăng" : "Bản nháp"}</span>
         {dirty && <span className="studio-dirty">Chưa lưu</span>}
         <div className="studio-top-actions">
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setPreview(true)}>
@@ -576,7 +576,7 @@ export default function ComicStudio({
                       Cỡ: {Math.round((actor.scale ?? 1) * 100)}%
                       <input type="range" min={60} max={140} value={Math.round((actor.scale ?? 1) * 100)} onChange={(e) => updateActor({ scale: Number(e.target.value) / 100 })} />
                     </label>
-                    <button type="button" className="btn btn-outline btn-sm qa-delete" onClick={removeSelected}>
+                    <button type="button" className="btn btn-outline btn-sm studio-delete" onClick={removeSelected}>
                       <Trash2 size={15} aria-hidden="true" /> Xóa nhân vật
                     </button>
                   </>
@@ -609,7 +609,7 @@ export default function ComicStudio({
                       Độ rộng: {Math.round(bubble.w ?? 45)}%
                       <input type="range" min={20} max={90} value={Math.round(bubble.w ?? 45)} onChange={(e) => updateBubble({ w: Number(e.target.value) })} />
                     </label>
-                    <button type="button" className="btn btn-outline btn-sm qa-delete" onClick={removeSelected}>
+                    <button type="button" className="btn btn-outline btn-sm studio-delete" onClick={removeSelected}>
                       <Trash2 size={15} aria-hidden="true" /> Xóa bong bóng
                     </button>
                   </>
@@ -698,7 +698,7 @@ export default function ComicStudio({
         }}
         className="studio-delete"
       >
-        <button type="submit" className="link-button qa-delete">
+        <button type="submit" className="link-button studio-delete">
           <Trash2 size={15} aria-hidden="true" /> Xóa truyện
         </button>
       </form>
@@ -706,7 +706,7 @@ export default function ComicStudio({
       {preview && (
         <div className="studio-preview" onClick={() => setPreview(false)}>
           <div className="studio-preview-box" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="qr-icon studio-preview-close" onClick={() => setPreview(false)} aria-label="Đóng xem thử">
+            <button type="button" className="studio-icon-btn studio-preview-close" onClick={() => setPreview(false)} aria-label="Đóng xem thử">
               <X size={20} />
             </button>
             <p className="comic-draft">Xem thử: học sinh sẽ đọc truyện như thế này</p>

@@ -58,7 +58,7 @@ export default async function ComicListPage() {
                   · {c.story.topic || "Chưa có chủ đề"} · sửa lúc {formatTime(c.updatedAt)}
                 </span>
               </div>
-              <span className={`qa-status ${c.published ? "is-live" : "is-draft"}`}>{c.published ? "Đã đăng" : "Bản nháp"}</span>
+              <span className={`studio-status ${c.published ? "is-live" : "is-draft"}`}>{c.published ? "Đã đăng" : "Bản nháp"}</span>
               <Link href={`/chuyen-vien/truyen/${c.id}`} className="btn btn-soft btn-sm">
                 <Pencil size={15} aria-hidden="true" /> Sửa
               </Link>

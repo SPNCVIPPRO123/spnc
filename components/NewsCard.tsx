@@ -1,12 +1,9 @@
 import { CalendarDays, ExternalLink, Newspaper } from "lucide-react";
-import QuickReadButton from "@/components/QuickReadButton";
 import type { NewsItem } from "@/lib/news";
 import { NEWS_SOURCE } from "@/lib/news";
-import type { QuickCard } from "@/lib/quickRead";
 
-// quick: thẻ Đọc nhanh của bài (nếu đã đăng), nút để ngoài <a> cho khỏi lồng nút trong link
-export default function NewsCard({ item, quick }: { item: NewsItem; quick?: QuickCard[] }) {
-  const card = (
+export default function NewsCard({ item }: { item: NewsItem }) {
+  return (
     <a className="news-card" href={item.link} target="_blank" rel="noopener noreferrer">
       <div className="news-thumb">
         {item.image ? (
@@ -30,12 +27,5 @@ export default function NewsCard({ item, quick }: { item: NewsItem; quick?: Quic
         </span>
       </div>
     </a>
-  );
-  if (!quick?.length) return card;
-  return (
-    <div className="news-card-wrap">
-      {card}
-      <QuickReadButton title={item.title} link={item.link} cards={quick} />
-    </div>
   );
 }
