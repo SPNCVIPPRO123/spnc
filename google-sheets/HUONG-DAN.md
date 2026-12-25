@@ -75,6 +75,21 @@ Bấm xong, trang chuyên viên hiện một dòng báo: lưu được bao nhiê
 - Màu nền: đỏ nhạt là khẩn cấp, cam là có nguy cơ, vàng là cần liên hệ sớm, xanh là bình thường.
 - Phiếu mới gửi nằm trên cùng. Riêng lúc bấm "Lưu vào Excel online" thì phiếu khẩn cấp và có nguy cơ được xếp lên đầu.
 
+## Không thấy phiếu trong Sheet?
+
+Vào trang chuyên viên `/chuyen-vien`, ngay dưới nút "Lưu vào Excel online" có một ô báo lần lưu gần nhất: thành công, hay lỗi gì và sửa ở đâu. Lỗi lúc web tự lưu phiếu mới cũng hiện ở đây. Hay gặp nhất:
+
+| Trang chuyên viên báo | Sửa thế nào |
+| --- | --- |
+| chưa có biến … | Thêm biến còn thiếu trên Vercel (bước 4), rồi Redeploy |
+| đang chạy code cũ | Làm mục "Cập nhật lên bản chia theo chủ đề" ở dưới, nhớ bước tạo **Phiên bản mới** |
+| chuỗi bí mật không khớp | Dòng `const SECRET` trong Apps Script phải giống y chang `SHEET_WEBHOOK_SECRET` trên Vercel |
+| Google bắt đăng nhập | Bản triển khai phải để Người có quyền truy cập: **Bất kỳ ai** (Anyone) |
+| link chưa đúng | `SHEET_WEBHOOK_URL` phải là link Ứng dụng web kết thúc bằng `/exec`, không phải link Google Sheet |
+| chưa chạy code đã dán | Dán code xong phải tạo **Phiên bản mới** trong Quản lý các bản triển khai |
+
+Sửa xong bấm "Lưu vào Excel online" để thử lại. Phiếu luôn nằm an toàn trong database, lưu lại lúc nào cũng đủ.
+
 ## Lưu ý
 
 - Sheet chỉ là bản chép: sửa tay trong các trang web tạo ra sẽ bị ghi đè khi bấm "Lưu vào Excel online". Muốn ghi chú hay làm biểu đồ thì tạo trang tính riêng (đặt tên khác) rồi lấy số từ các trang kia.

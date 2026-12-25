@@ -5064,6 +5064,12 @@ body:has(.call) .chat-launcher {
 .staff-sheet p {
   margin: 0;
 }
+.staff-sheet p + p {
+  margin-top: 6px;
+}
+.staff-sheet-line {
+  margin: 0 0 14px;
+}
 .staff-sheet.is-ok {
   border-color: #b7e4c7;
   background: var(--mint-bg);

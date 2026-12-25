@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { BookHeart, CalendarDays, ExternalLink, FileSpreadsheet, LogOut } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
 import StaffFilterBar from "@/components/staff/StaffFilterBar";
-import SheetNotice from "@/components/staff/SheetNotice";
+import SheetPanel from "@/components/staff/SheetPanel";
 import SheetSaveButton from "@/components/staff/SheetSaveButton";
 import SubmissionList from "@/components/staff/SubmissionList";
 import { hasDatabase } from "@/lib/db";
@@ -26,7 +26,8 @@ import {
   type StaffFilters,
 } from "@/lib/staffFilters";
 import { waitingCount } from "@/lib/bookingData";
-import { sheetEnabled } from "@/lib/sheetSync";
+import { missingVars } from "@/lib/sheetMessages";
+import { sheetEnabled, sheetStatus } from "@/lib/sheetSync";
 import { logout } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -178,12 +179,19 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           )}
         </div>
       </div>
-      {sheet && <SheetNotice code={sheet} count={sheetCount} link={sheetLink} />}
+      <SheetPanel
+        enabled={sheetEnabled()}
+        missing={missingVars(process.env)}
+        status={await sheetStatus()}
+        pressed={sheet}
+        count={sheetCount ? Number(sheetCount) || 0 : undefined}
+        link={sheetLink}
+      />
       <p className="survey-muted small staff-export-note">
         File Excel có sheet Tổng hợp, mỗi chủ đề một sheet (mỗi câu hỏi một cột, kèm điểm và mức), sheet An toàn và sheet
         Câu hỏi để tra mã câu. “Lưu vào Excel online” ghi tất cả phiếu (không theo bộ lọc) sang Google Sheets cũng chia
         như vậy; phiếu mới gửi thì tự lưu sang.
-        {sheetEnabled() ? "" : " Excel online chưa được nối với web."} Thông tin liên lạc của học sinh chỉ để chuyên viên
+        Thông tin liên lạc của học sinh chỉ để chuyên viên
         xem: không gửi file hay link qua nhóm chat, xóa file khi không cần nữa.
       </p>
 
