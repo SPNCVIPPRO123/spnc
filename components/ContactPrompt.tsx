@@ -3,22 +3,27 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarHeart, Check, HeartHandshake, Mail, MapPin, MessageCircle, Phone, X } from "lucide-react";
-import { loadSent, saveSentContact } from "@/components/SurveySubmit";
 import { siteConfig } from "@/lib/siteConfig";
 import { CONTACT_MAX } from "@/lib/submission";
-import { supportLevel } from "@/lib/supportLevel";
-import type { Answers } from "@/lib/survey";
+import { loadSent, saveSentContact } from "@/lib/surveySent";
 
 // khung mời HS để lại liên lạc, hiện sau khi gửi phiếu + xem kết quả
-// - nhiều điểm đáng lo (mức đỏ, nhiều mức Khá cao, cảnh báo an toàn...): nêu nhẹ nhàng rồi mời để lại liên lạc
+// - high (có trụ cột đỏ hoặc dấu hiệu nguy cơ): nêu nhẹ nhàng rồi mời để lại liên lạc, kể cả khi đang ẩn danh
 // - còn lại: mời nhẹ, ko bắt buộc
 // kiểu nào cũng hiện liên lạc phòng tham vấn để HS tự liên hệ
-// HS chọn "Có" ở C5 thì phải thấy cảnh báo khẩn trước, nên khung này ko tự bật
+// có nguy cơ thì HS phải thấy khung 111 trước, nên khung này ko tự bật lên
 
 const ASKED_KEY = "khao-sat-da-hoi-lien-lac";
 
-export default function ContactPrompt({ answers, urgent }: { answers: Answers; urgent: boolean }) {
-  const { high, points } = supportLevel(answers);
+export default function ContactPrompt({
+  high,
+  points,
+  risk,
+}: {
+  high: boolean;
+  points: string[];
+  risk: boolean;
+}) {
   const sent = loadSent();
   const [saved, setSaved] = useState(sent?.contact ?? "");
   const [editing, setEditing] = useState(!sent?.contact);
@@ -28,7 +33,7 @@ export default function ContactPrompt({ answers, urgent }: { answers: Answers; u
 
   // tự bật 1 lần mỗi phiếu nếu chưa để lại liên lạc
   useEffect(() => {
-    if (!sent || sent.contact || urgent) return;
+    if (!sent || sent.contact || risk) return;
     try {
       if (sessionStorage.getItem(ASKED_KEY) === sent.id) return;
       sessionStorage.setItem(ASKED_KEY, sent.id);
@@ -85,6 +90,7 @@ export default function ContactPrompt({ answers, urgent }: { answers: Answers; u
           )}
           <p>
             Em có muốn để lại thông tin liên lạc không? <strong>Chuyên viên tâm lý sẽ liên lạc với em sớm nhất.</strong>
+            {risk && " Kể cả khi em đang làm ẩn danh, em vẫn có thể để lại ở đây."}
           </p>
         </>
       ) : (

@@ -1,7 +1,7 @@
 import "server-only";
 import { ensureSchema, sql } from "@/lib/db";
 import { isStaff } from "@/lib/staffAuth";
-import type { Answers } from "@/lib/survey";
+import type { Answers } from "@/lib/legacySurvey";
 
 // mọi query phiếu đều qua đây và đều check đăng nhập CV trước
 
@@ -37,7 +37,7 @@ export async function listSubmissions(filter: Filter, page: number) {
   const offset = (page - 1) * PAGE_SIZE;
   const alertsOnly = filter === "canh-bao";
   const newOnly = filter === "moi";
-  // phiếu chưa xử lý có cảnh báo lên đầu: C5 "Có" trước rồi tới mấy cảnh báo khác
+  // phiếu chưa xử lý có nguy cơ lên đầu: nguy cơ khẩn (AT5, phiếu cũ là C5) trước rồi tới mấy cảnh báo khác
   const rows = (await q`
     SELECT ss.id, ss.created_at, ss.updated_at, ss.answers, ss.contact, ss.contact_later, ss.urgent, ss.safety, ss.protection,
            ss.status, st.nickname
@@ -79,7 +79,8 @@ export async function deleteSubmission(id: string) {
   await q`DELETE FROM survey_submissions WHERE id = ${id}`;
 }
 
-// dữ liệu cho file Excel: mặc định chỉ phiếu có để lại liên lạc, tối đa 5000 phiếu mới nhất
+// dữ liệu cho file Excel: mặc định chỉ phiếu có để lại liên lạc, tối đa 5000 phiếu
+// phiếu có nguy cơ lên đầu (route xuất Excel còn xếp lại theo mức độ)
 export async function exportSubmissions(withContactOnly: boolean): Promise<SubmissionRow[]> {
   const q = await db();
   return (await q`
@@ -87,6 +88,6 @@ export async function exportSubmissions(withContactOnly: boolean): Promise<Submi
            ss.safety, ss.protection, ss.status, st.nickname
     FROM survey_submissions ss LEFT JOIN students st ON st.id = ss.student_id
     WHERE (${!withContactOnly} OR ss.contact IS NOT NULL)
-    ORDER BY (ss.status = 'moi' AND ss.urgent) DESC, ss.created_at DESC
+    ORDER BY ss.urgent DESC, (ss.safety OR ss.protection) DESC, ss.created_at DESC
     LIMIT 5000`) as SubmissionRow[];
 }

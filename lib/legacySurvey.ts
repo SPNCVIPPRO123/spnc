@@ -1,6 +1,6 @@
-// bộ câu hỏi "Phiếu khảo sát cảm xúc và nhu cầu hỗ trợ tâm lý của học sinh" (bản thử nghiệm)
-// giữ nguyên câu chữ + mã câu (A1, E1.1, B1...) như phiếu giấy cho dễ đối chiếu
-// sửa câu hỏi thì sửa trong SECTIONS bên dưới
+// phiếu cũ 9 phần (trước khi đổi sang phiếu 10 trụ cột)
+// web ko cho làm phiếu này nữa, chỉ giữ lại để CV xem được mấy phiếu đã nộp trước đây
+// đừng sửa câu chữ ở đây, phiếu cũ trong DB đang dùng đúng mã câu này
 
 export type Answer = string | number | string[];
 export type Answers = Record<string, Answer>;
@@ -365,35 +365,6 @@ export const SECTIONS: Section[] = [
   },
 ];
 
-// --- kiểm tra câu trả lời ---
-
-export function visibleQuestions(section: Section, answers: Answers): Question[] {
-  return section.groups.flatMap((g) => g.questions).filter((q) => !q.showIf || q.showIf(answers));
-}
-
-// xóa trả lời của câu điều kiện đang ẩn (vd C5 khi C1-C4 đều "Không")
-export function dropHiddenAnswers(answers: Answers): Answers {
-  let next = answers;
-  for (const s of SECTIONS)
-    for (const g of s.groups)
-      for (const q of g.questions) {
-        if (!q.showIf || q.showIf(next)) continue;
-        for (const id of [q.id, `${q.id}_khac`]) {
-          if (next[id] === undefined) continue;
-          if (next === answers) next = { ...answers };
-          delete next[id];
-        }
-      }
-  return next;
-}
-
-// câu chọn 1 đáp án thì bắt buộc, chọn nhiều thì ko
-export function missingQuestions(section: Section, answers: Answers): string[] {
-  return visibleQuestions(section, answers)
-    .filter((q) => q.kind !== "multi" && answers[q.id] === undefined)
-    .map((q) => q.id);
-}
-
 // --- chấm điểm ---
 
 // DASS-21: điểm tiểu thang = tổng 7 câu x 2, ngưỡng theo Lovibond & Lovibond (1995)
@@ -466,15 +437,14 @@ export function worries(answers: Answers): { area: string; items: string[] }[] {
   })).filter((w) => w.items.length > 0);
 }
 
-// điểm tựa (phần 9) mà HS chọn "Thường xuyên" trở lên
-export function strengths(answers: Answers): string[] {
-  return Object.keys(answers)
-    .filter((id) => /^D6\./.test(id) && (num(answers, id) ?? 0) >= 4)
-    .map(questionText);
+// gom lại từ lib/supportLevel.ts cũ: phiếu cũ có nên để CV liên hệ sớm ko
+export function legacyNeedsFollowUp(answers: Answers): boolean {
+  const dass = scoreDass(answers);
+  const keys = Object.keys(dass) as DassKey[];
+  const red = keys.some((k) => dass[k].level >= 3);
+  const raised = keys.filter((k) => dass[k].level >= 2).length;
+  return safetyConcern(answers).flagged || protectionConcern(answers) || red || raised >= 2 || worries(answers).length >= 3;
 }
 
-export function lifeEvents(answers: Answers): string[] {
-  return Object.keys(answers)
-    .filter((id) => /^D5b\./.test(id) && answers[id] === 1)
-    .map(questionText);
-}
+// phiếu cũ thì ko có _v
+export const isLegacyForm = (answers: Record<string, unknown>) => answers._v === undefined;

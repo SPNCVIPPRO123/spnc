@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, Copy, ExternalLink, Pencil, Plus } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
+import StudioGuide from "@/components/studio/StudioGuide";
 import { formatTime } from "@/components/StaffBadges";
 import { hasDatabase } from "@/lib/db";
 import { listComics } from "@/lib/comicData";
@@ -42,6 +43,8 @@ export default async function ComicListPage() {
           </form>
         </div>
       </div>
+
+      <StudioGuide open={comics.length === 0} />
 
       {comics.length === 0 ? (
         <div className="survey-card survey-center">

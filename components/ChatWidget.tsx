@@ -12,7 +12,7 @@ const OPEN_CHAT_EVENT = "open-chat";
 
 const WELCOME: Message = {
   role: "assistant",
-  content: `Chào bạn 👋 Mình là ${siteConfig.botName}, trợ lý AI của phòng tâm lý học đường. Bạn có thể kể với mình bất cứ điều gì đang làm bạn bận lòng, hoặc hỏi về tâm lý học đường nhé.`,
+  content: `Chào bạn 👋 Mình là ${siteConfig.botName}, một bạn AI ở góc tâm lý học đường. Hôm nay của bạn thế nào? Có gì muốn kể thì cứ kể, mình nghe nè.`,
 };
 
 const SUGGESTIONS = [

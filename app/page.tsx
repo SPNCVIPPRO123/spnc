@@ -348,7 +348,7 @@ export default async function HomePage() {
                 <ClipboardList size={28} aria-hidden="true" />
               </span>
               <h3>Làm khảo sát nhanh</h3>
-              <p>Mất chừng 15 phút. Trả lời vài câu hỏi để nhìn lại cảm xúc dạo gần đây và biết nên tìm ai giúp.</p>
+              <p>Chọn chủ đề em quan tâm, mỗi chủ đề chừng 2–4 phút. Xem mình đang ổn ở đâu, cần chú ý ở đâu và nên tìm ai giúp.</p>
               <Link className="btn btn-outline" href={siteConfig.surveyPath}>
                 Làm khảo sát
               </Link>

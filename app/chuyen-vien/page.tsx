@@ -6,9 +6,9 @@ import { AlertBadges, StatusBadge, formatTime } from "@/components/StaffBadges";
 import { hasDatabase } from "@/lib/db";
 import { isStaff, isStaffConfigured } from "@/lib/staffAuth";
 import { listSubmissions, type Filter } from "@/lib/staffData";
-import { supportLevel } from "@/lib/supportLevel";
 import { waitingCount } from "@/lib/bookingData";
-import { DASS_INFO, LEVEL_LABELS, scoreDass, type DassKey } from "@/lib/survey";
+import { DASS_INFO, LEVEL_LABELS, legacyNeedsFollowUp, scoreDass, type DassKey } from "@/lib/legacySurvey";
+import { chosenPillars, isPillarForm, levelOf, needsFollowUp, pillarScores } from "@/lib/pillars";
 import { logout } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -39,10 +39,10 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
             {counts.urgent > 0 && (
               <>
                 {" "}
-                · <strong className="staff-urgent-text">{counts.urgent} phiếu trả lời “Có” ở câu C5</strong>
+                · <strong className="staff-urgent-text">{counts.urgent} phiếu nguy cơ khẩn</strong>
               </>
             )}
-            {counts.alerts > 0 && <> · {counts.alerts} phiếu có cảnh báo chưa xử lý</>}
+            {counts.alerts > 0 && <> · {counts.alerts} phiếu có dấu hiệu nguy cơ chưa xử lý</>}
           </p>
         </div>
         <div className="staff-head-actions">
@@ -86,7 +86,8 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
       ) : (
         <ul className="staff-list">
           {rows.map((row) => {
-            const dass = scoreDass(row.answers);
+            const isNew = isPillarForm(row.answers);
+            const follow = isNew ? needsFollowUp(row.answers) : legacyNeedsFollowUp(row.answers);
             return (
               <li key={row.id}>
                 <Link
@@ -97,21 +98,18 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                 >
                   <div className="staff-row-top">
                     <strong>
-                      {row.nickname ? `${row.nickname} · ` : ""}Lớp {String(row.answers.A1 ?? "?")} ·{" "}
-                      {formatTime(row.created_at)}
+                      {row.nickname ? `${row.nickname} · ` : ""}
+                      {isNew
+                        ? `${levelOf(row.answers) ?? "?"} · ${chosenPillars(row.answers).length} chủ đề`
+                        : `Lớp ${String(row.answers.A1 ?? "?")} · mẫu cũ`}{" "}
+                      · {formatTime(row.created_at)}
                     </strong>
                     <StatusBadge status={row.status} />
                   </div>
                   <AlertBadges row={row} />
                   <div className="staff-row-meta">
-                    {(Object.keys(dass) as DassKey[]).map((k) => (
-                      <span key={k} className={`dass-chip level-${dass[k].level}`}>
-                        {DASS_INFO[k].name}: {LEVEL_LABELS[dass[k].level]}
-                      </span>
-                    ))}
-                    {!row.urgent && supportLevel(row.answers).high && (
-                      <span className="dass-chip level-3">Cần liên hệ sớm</span>
-                    )}
+                    {isNew ? <PillarChips answers={row.answers} /> : <LegacyChips answers={row.answers} />}
+                    {!row.urgent && follow && <span className="dass-chip level-3">Cần liên hệ sớm</span>}
                     <span>
                       {row.contact
                         ? row.contact_later
@@ -143,6 +141,36 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           )}
         </div>
       )}
+    </>
+  );
+}
+
+// mấy trụ cột cao nhất của phiếu mới (đỏ, vàng trước)
+function PillarChips({ answers }: { answers: Parameters<typeof pillarScores>[0] }) {
+  const scores = pillarScores(answers);
+  const shown = scores.filter((s) => s.band !== "ok").slice(0, 4);
+  if (shown.length === 0)
+    return <span className="dass-chip level-0">{scores.length ? "Các chủ đề đều ở mức ổn" : "Chỉ làm phần tính cách"}</span>;
+  return (
+    <>
+      {shown.map((s) => (
+        <span key={s.key} className={`dass-chip level-${s.band === "red" ? 3 : 1}`}>
+          {s.name}: {s.score}
+        </span>
+      ))}
+    </>
+  );
+}
+
+function LegacyChips({ answers }: { answers: Parameters<typeof scoreDass>[0] }) {
+  const dass = scoreDass(answers);
+  return (
+    <>
+      {(Object.keys(dass) as DassKey[]).map((k) => (
+        <span key={k} className={`dass-chip level-${dass[k].level}`}>
+          {DASS_INFO[k].name}: {LEVEL_LABELS[dass[k].level]}
+        </span>
+      ))}
     </>
   );
 }

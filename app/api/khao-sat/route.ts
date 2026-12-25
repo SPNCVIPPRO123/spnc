@@ -1,12 +1,12 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { ensureSchema, sql } from "@/lib/db";
 import { currentStudent } from "@/lib/studentAuth";
+import { riskOf } from "@/lib/pillars";
 import { sanitizeAnswers, sanitizeContact } from "@/lib/submission";
-import { protectionConcern, safetyConcern } from "@/lib/survey";
 
 export const runtime = "nodejs";
 
-// nhận phiếu khảo sát, lưu vào DB cho CV xem ở /chuyen-vien
+// nhận phiếu khảo sát 10 trụ cột, lưu vào DB cho CV xem ở /chuyen-vien
 // ko lưu IP hay thông tin trình duyệt. chỉ lưu câu trả lời, liên lạc (nếu HS tự để), thời gian gửi
 // và tk của HS nếu đang đăng nhập (để HS xem lại, CV thấy biệt danh)
 
@@ -58,8 +58,8 @@ export async function POST(req: Request) {
   const answers = sanitizeAnswers(body?.answers);
   if (!answers) return json({ error: "incomplete" }, 400);
   const contact = sanitizeContact(body.contact, answers);
-  const safety = safetyConcern(answers);
-  const protection = protectionConcern(answers);
+  // urgent: câu AT5 "Có" · safety: có dấu hiệu nguy cơ (AT1–AT4, B9) · protection chỉ phiếu cũ dùng
+  const risk = riskOf(answers);
   const data = JSON.stringify(answers);
 
   try {
@@ -75,8 +75,10 @@ export async function POST(req: Request) {
             contact = CASE WHEN ${contact}::text IS NULL AND contact_later THEN contact ELSE ${contact}::text END,
             contact_later = contact_later AND ${contact}::text IS NULL,
             contact_at = CASE WHEN ${contact}::text IS NULL THEN contact_at ELSE now() END,
-            urgent = ${safety.urgent}, safety = ${safety.flagged},
-            protection = ${protection}, student_id = COALESCE(${studentId}, student_id), updated_at = now()
+            urgent = ${risk.urgent}, safety = ${risk.risk},
+            protection = false, student_id = COALESCE(${studentId}, student_id), updated_at = now(),
+            -- sửa lại mà có nguy cơ thì đưa về "Chưa xử lý" cho CV thấy
+            status = CASE WHEN ${risk.risk} THEN 'moi' ELSE status END
         WHERE id = ${body.id} AND edit_token_hash = ${hashToken(body.token)}
         RETURNING id`;
       if (rows.length > 0) return json({ id: body.id, token: body.token });
@@ -86,8 +88,8 @@ export async function POST(req: Request) {
     const token = randomBytes(32).toString("base64url");
     await sql`
       INSERT INTO survey_submissions (id, edit_token_hash, answers, contact, contact_at, urgent, safety, protection, student_id)
-      VALUES (${id}, ${hashToken(token)}, ${data}::jsonb, ${contact}, ${contact ? new Date() : null}, ${safety.urgent},
-              ${safety.flagged}, ${protection}, ${studentId})`;
+      VALUES (${id}, ${hashToken(token)}, ${data}::jsonb, ${contact}, ${contact ? new Date() : null}, ${risk.urgent},
+              ${risk.risk}, false, ${studentId})`;
     return json({ id, token });
   } catch (err) {
     console.error("[khao-sat] Lỗi lưu phiếu:", err);

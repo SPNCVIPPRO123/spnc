@@ -1,5 +1,5 @@
 import { ClipboardList } from "lucide-react";
-import Survey from "@/components/Survey";
+import PillarSurvey from "@/components/PillarSurvey";
 import { currentStudent } from "@/lib/studentAuth";
 
 export const metadata = { title: "Khảo sát nhanh" };
@@ -18,15 +18,15 @@ export default async function SurveyPage() {
           </span>
           <h1>Khảo sát nhanh</h1>
           <p className="lead">
-            Đôi khi mình không rõ vì sao mình thấy mệt, thấy buồn. Bài khảo sát này giúp bạn dừng lại một chút và lắng
-            nghe chính mình.
+            Đôi khi mình không rõ vì sao mình thấy mệt, thấy buồn. Chọn vài chủ đề em quan tâm, trả lời trong vài phút
+            và xem gợi ý dành riêng cho em.
           </p>
         </div>
       </section>
 
       <section className="section survey-section">
         <div className="container">
-          <Survey nickname={student?.nickname} />
+          <PillarSurvey nickname={student?.nickname} />
         </div>
       </section>
     </>

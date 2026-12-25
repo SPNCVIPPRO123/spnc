@@ -25,7 +25,9 @@ Thêm/sửa biến xong nhớ Redeploy.
 ## Mấy chỗ hay sửa
 
 - `lib/siteConfig.ts`: tên trường, số điện thoại, liên hệ
-- `lib/survey.ts`: câu hỏi khảo sát
+- `lib/pillars.ts`: câu hỏi, cách chấm và lời khuyên của phiếu 10 trụ cột
+- `lib/surveyThresholds.ts`: ngưỡng điểm xanh / vàng / đỏ (chờ cô Vân Anh duyệt)
+- `lib/legacySurvey.ts`: phiếu cũ 9 phần, chỉ giữ để chuyên viên xem phiếu đã nộp
 - `lib/systemPrompt.ts`: cách chatbot trả lời
 - `lib/safety.ts`: từ khóa khủng hoảng
 - `lib/booking.ts`: ngày, khung giờ đặt lịch

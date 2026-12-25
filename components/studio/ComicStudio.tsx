@@ -22,6 +22,7 @@ import { CHARACTERS, type CharacterKey } from "@/components/comic/characters";
 import type { ComicResult } from "@/app/chuyen-vien/truyen/actions";
 import { toStory, type Actor, type Bubble, type Panel, type Phone, type StudioStory } from "@/lib/comics";
 import { CHARACTER_KEYS, LIMITS, SCENE_KEYS, SCENE_LABELS, publishProblems } from "@/lib/comicStudio";
+import StudioGuide from "@/components/studio/StudioGuide";
 import { MOODS, type MoodKey } from "@/lib/moods";
 
 type Sec = "intro" | "ending" | number;
@@ -360,6 +361,8 @@ export default function ComicStudio({
           )}
         </div>
       )}
+
+      <StudioGuide />
 
       <div className="studio-body">
         {/* cột trái: thông tin truyện + các phần */}

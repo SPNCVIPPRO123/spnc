@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { CalendarCheck, CalendarHeart, ClipboardList, LogOut, Trash2 } from "lucide-react";
 import { formatTime } from "@/components/StaffBadges";
 import { currentStudent, ownSubmissions } from "@/lib/studentAuth";
-import { DASS_INFO, LEVEL_LABELS, scoreDass, type Answers, type DassKey } from "@/lib/survey";
+import { DASS_INFO, LEVEL_LABELS, scoreDass, type Answers, type DassKey } from "@/lib/legacySurvey";
+import { BAND_LABEL, isPillarForm, pillarScores } from "@/lib/pillars";
 import { deleteAccount, studentLogout } from "../dang-nhap/actions";
 
 export const dynamic = "force-dynamic";
@@ -59,17 +60,13 @@ export default async function AccountPage() {
           <>
             <ul className="staff-list">
               {rows.map((row) => {
-                const dass = scoreDass(row.answers as Answers);
+                const answers = row.answers as Answers;
                 return (
                   <li key={row.id}>
                     <Link href={`/tai-khoan/phieu/${row.id}`} className="staff-row">
                       <strong>Khảo sát ngày {formatTime(row.created_at)}</strong>
                       <div className="staff-row-meta">
-                        {(Object.keys(dass) as DassKey[]).map((k) => (
-                          <span key={k} className={`dass-chip level-${dass[k].level}`}>
-                            {DASS_INFO[k].name}: {LEVEL_LABELS[dass[k].level]}
-                          </span>
-                        ))}
+                        {isPillarForm(answers) ? <PillarChips answers={answers} /> : <LegacyChips answers={answers} />}
                       </div>
                     </Link>
                   </li>
@@ -98,5 +95,34 @@ export default async function AccountPage() {
         </details>
       </div>
     </section>
+  );
+}
+
+function PillarChips({ answers }: { answers: Answers }) {
+  const scores = pillarScores(answers);
+  if (scores.length === 0) return <span className="dass-chip level-0">Phần tính cách</span>;
+  return (
+    <>
+      {scores.map((s) => (
+        <span key={s.key} className={`dass-chip level-${s.band === "red" ? 3 : s.band === "warn" ? 1 : 0}`}>
+          {s.name}: {BAND_LABEL[s.band].toLowerCase()}
+        </span>
+      ))}
+    </>
+  );
+}
+
+// phiếu làm theo mẫu cũ
+function LegacyChips({ answers }: { answers: Answers }) {
+  const dass = scoreDass(answers);
+  return (
+    <>
+      <span className="dass-chip level-0">Mẫu cũ</span>
+      {(Object.keys(dass) as DassKey[]).map((k) => (
+        <span key={k} className={`dass-chip level-${dass[k].level}`}>
+          {DASS_INFO[k].name}: {LEVEL_LABELS[dass[k].level]}
+        </span>
+      ))}
+    </>
   );
 }
