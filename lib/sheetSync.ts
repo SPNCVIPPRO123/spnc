@@ -149,3 +149,12 @@ export async function syncAll(): Promise<SheetResult> {
   if (!sheetEnabled()) return { ok: false, code: "chua-cai" };
   return record("nut", await fullSync());
 }
+
+// chỉ gõ cửa Apps Script xem nối được chưa: ko ghi gì vào Sheet, ko gửi phiếu nào
+// Code.gs cũ chưa có "ping" thì trả "Không rõ việc cần làm" kèm v=2: vậy là đã qua mã bí mật, coi như nối được
+export async function pingSheet(): Promise<SheetResult> {
+  if (!sheetEnabled()) return { ok: false, code: "chua-cai" };
+  const res = await post({ action: "ping" }, 15_000);
+  if (res.code === "loi" && res.error === "Không rõ việc cần làm") return { ok: true, code: "ok", count: 0 };
+  return res;
+}

@@ -32,6 +32,9 @@ function doPost(e) {
     return reply({ ok: false, error: "Sai mã bí mật" });
   }
 
+  // web kiểm tra kết nối (trang /api/kiem-tra-sheet): không ghi gì
+  if (body.action === "ping") return reply({ ok: true, count: 0 });
+
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(30000);
