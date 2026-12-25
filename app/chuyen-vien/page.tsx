@@ -170,8 +170,9 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         </div>
       </div>
       <p className="survey-muted small staff-export-note">
-        File Excel có thông tin liên lạc của học sinh: chỉ lưu trên máy của chuyên viên, không gửi qua nhóm chat, và xóa
-        khi không cần nữa.
+        File Excel có sheet Tổng hợp, mỗi chủ đề một sheet (mỗi câu hỏi một cột, kèm điểm và mức), sheet An toàn và sheet
+        Câu hỏi để tra mã câu. Sheet Tổng hợp có thông tin liên lạc của học sinh: chỉ lưu trên máy của chuyên viên, không
+        gửi qua nhóm chat, và xóa khi không cần nữa.
       </p>
       {sheetEnabled() && <SheetBox result={sheet} count={sheetCount} />}
 
