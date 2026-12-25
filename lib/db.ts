@@ -90,6 +90,13 @@ export function ensureSchema(): Promise<void> {
     await sql`CREATE INDEX IF NOT EXISTS call_signals_appt_idx ON call_signals (appointment_id, id)`;
     // lúc CV bấm "Mở phòng ngay"
     await sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS call_opened_at TIMESTAMPTZ`;
+    // câu hỏi khảo sát CV sửa câu chữ trên web (chỉ lưu câu đã sửa)
+    await sql`
+      CREATE TABLE IF NOT EXISTS question_texts (
+        id TEXT PRIMARY KEY,
+        text TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`;
     // cài đặt CV đặt trên web (link + mã bí mật Excel online…)
     await sql`
       CREATE TABLE IF NOT EXISTS app_settings (

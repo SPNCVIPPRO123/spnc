@@ -5092,6 +5092,134 @@ body:has(.call) .chat-launcher {
   }
 }
 
+/* trang CV: sửa câu hỏi khảo sát */
+.q-note {
+  padding: 12px 16px;
+  margin: 0 0 14px;
+  border-radius: 14px;
+  background: var(--sun-bg);
+}
+.q-note p {
+  margin: 0;
+}
+.q-note p + p {
+  margin-top: 6px;
+}
+.q-msg {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+}
+.q-msg.is-ok {
+  background: var(--mint-bg);
+}
+.q-msg.is-error {
+  background: var(--coral-bg);
+}
+.q-group {
+  margin: 0 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  scroll-margin-top: 96px;
+}
+.q-group > summary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.q-group > summary::-webkit-details-marker {
+  display: none;
+}
+.q-group > summary span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.q-count {
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.q-count b {
+  color: var(--brand);
+}
+.q-group > p,
+.q-locked-list {
+  margin: 0 16px 12px;
+}
+.q-locked-list {
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+.q-form {
+  display: grid;
+  gap: 14px;
+  padding: 0 16px 16px;
+}
+.q-form > p {
+  margin: 0;
+}
+.q-item {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.q-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.q-chip {
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--ink-2);
+}
+.q-chip.is-edited {
+  background: var(--brand-100);
+  color: var(--brand);
+  font-weight: 600;
+}
+.q-item textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  line-height: 1.45;
+  resize: vertical;
+  background: #fff;
+}
+.q-item.is-edited textarea {
+  border-color: var(--brand-400);
+}
+.q-original {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+.q-actions {
+  position: sticky;
+  bottom: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
 /* trang CV: mục Nối Excel online */
 #excel-online {
   scroll-margin-top: 96px; /* chừa chỗ cho thanh tiêu đề dính trên đầu */

@@ -12,6 +12,7 @@ import {
   type Row,
 } from "@/lib/exportWorkbook";
 import { PILLARS } from "@/lib/pillars";
+import type { QuestionTexts } from "@/lib/questionText";
 import type { XCell } from "@/lib/xlsx";
 
 // dựng dữ liệu gửi sang Excel online (Google Sheets), lib/sheetSync.ts lo phần gửi
@@ -45,11 +46,11 @@ function toSheet(cells: XCell[]): SheetCell[] {
   });
 }
 
-export function sheetTabs(): SheetTab[] {
+export function sheetTabs(texts?: QuestionTexts): SheetTab[] {
   return [
     { name: TABS.anon, header: ANON_KEEP.map((i) => EXPORT_HEADER[i]), textCols: ANON_KEEP.length, freezeCols: 0 },
     { name: TABS.contact, header: EXPORT_HEADER, textCols: EXPORT_HEADER.length, freezeCols: 0 },
-    ...[...PILLARS.map(pillarSpec), SAFETY_SPEC].map((s) => ({
+    ...[...PILLARS.map((p) => pillarSpec(p, texts)), SAFETY_SPEC].map((s) => ({
       name: s.name,
       header: s.header,
       textCols: 4, // Mã phiếu, Gửi lúc, Cấp, Mức độ chung
@@ -75,6 +76,6 @@ export function sheetRow(raw: SubmissionRow): SheetRow {
   return { id: r.id, cells };
 }
 
-export function sheetQuestions(): { name: string; rows: string[][]; widths: number[] } {
-  return { name: TABS.questions, rows: questionTable(), widths: QUESTION_WIDTHS };
+export function sheetQuestions(texts?: QuestionTexts): { name: string; rows: string[][]; widths: number[] } {
+  return { name: TABS.questions, rows: questionTable(texts), widths: QUESTION_WIDTHS };
 }

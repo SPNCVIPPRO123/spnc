@@ -11,9 +11,11 @@ import {
   hasSavedSecret,
   pingSheet,
   removeLater,
+  resyncAllLater,
   saveSheetSettings,
   syncLater,
 } from "@/lib/sheetSync";
+import { resetQuestion, saveQuestionTexts } from "@/lib/questionStore";
 
 export async function logout() {
   await clearStaffCookie();
@@ -80,4 +82,24 @@ export async function connectSheet(form: FormData) {
   await saveSheetSettings(url, secret || null, sheetLink);
   const res = await pingSheet();
   back(res.code);
+}
+
+// trang /chuyen-vien/cau-hoi: lưu câu chữ của 1 chủ đề, hoặc dùng lại câu gốc của 1 câu
+export async function saveQuestions(form: FormData) {
+  if (!(await isStaff())) redirect("/chuyen-vien");
+  const group = String(form.get("nhom") ?? "").slice(0, 2);
+  const back = (q: string) => redirect(`/chuyen-vien/cau-hoi?nhom=${encodeURIComponent(group)}&${q}#tru-${group}`);
+
+  const reset = form.get("reset");
+  if (typeof reset === "string" && reset) {
+    if (await resetQuestion(reset)) resyncAllLater();
+    back(`kq=goc&id=${encodeURIComponent(reset)}`);
+  }
+  const changes: Record<string, string> = {};
+  for (const [k, v] of form.entries()) if (k.startsWith("q:") && typeof v === "string") changes[k.slice(2)] = v;
+  const res = await saveQuestionTexts(changes);
+  if (res.empty.length) back(`kq=trong&id=${encodeURIComponent(res.empty.join(", "))}`);
+  if (res.tooLong.length) back(`kq=dai&id=${encodeURIComponent(res.tooLong.join(", "))}`);
+  if (res.saved > 0) resyncAllLater(); // tiêu đề cột trên Excel online đổi theo
+  back(`kq=luu&n=${res.saved}`);
 }

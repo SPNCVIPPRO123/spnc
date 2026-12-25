@@ -1,6 +1,7 @@
 import { ClipboardList } from "lucide-react";
 import PillarSurvey from "@/components/PillarSurvey";
 import { currentStudent } from "@/lib/studentAuth";
+import { getQuestionTexts } from "@/lib/questionStore";
 
 export const metadata = { title: "Khảo sát nhanh" };
 
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function SurveyPage() {
   // lỗi DB thì coi như chưa đăng nhập, ko làm hỏng trang khảo sát
   const student = await currentStudent().catch(() => null);
+  const texts = await getQuestionTexts();
   return (
     <>
       <section className="page-hero tone-sun survey-hero">
@@ -26,7 +28,7 @@ export default async function SurveyPage() {
 
       <section className="section survey-section">
         <div className="container">
-          <PillarSurvey nickname={student?.nickname} />
+          <PillarSurvey nickname={student?.nickname} texts={texts} />
         </div>
       </section>
     </>

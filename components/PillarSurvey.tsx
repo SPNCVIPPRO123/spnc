@@ -49,6 +49,7 @@ import {
   type PillarKey,
   type Value,
 } from "@/lib/pillars";
+import { qText, type QuestionTexts } from "@/lib/questionText";
 
 // phiếu 10 trụ cột: giới thiệu -> chọn chủ đề -> từng chủ đề -> an toàn (luôn ở cuối) -> gửi -> kết quả
 // bài làm dở lưu trong localStorage của máy này (tắt máy mở lại vẫn làm tiếp), xem kết quả xong thì chỉ giữ trong tab
@@ -104,7 +105,8 @@ const itemCount = (p: Pillar, a: PillarAnswers) =>
   p.key === "H" ? "6–10 câu" : `${visibleItems(p, a).length} câu`;
 const minutes = (p: Pillar, a: PillarAnswers) => Math.max(2, Math.round(visibleItems(p, a).length / 5));
 
-export default function PillarSurvey({ nickname }: { nickname?: string }) {
+// texts: câu hỏi CV đã sửa trên web (trang /chuyen-vien/cau-hoi), ko có thì dùng câu gốc
+export default function PillarSurvey({ nickname, texts }: { nickname?: string; texts?: QuestionTexts }) {
   const [step, setStep] = useState<Step>("intro");
   const [answers, setAnswers] = useState<PillarAnswers>(EMPTY);
   const [contact, setContact] = useState("");
@@ -225,6 +227,7 @@ export default function PillarSurvey({ nickname }: { nickname?: string }) {
           <Progress current={step + 1} total={totalSteps} label={PILLAR_BY_KEY[chosen[step]].name} />
           <PillarStep
             pillar={PILLAR_BY_KEY[chosen[step]]}
+            texts={texts}
             answers={answers}
             missing={missing}
             onAnswer={setAnswer}
@@ -275,7 +278,13 @@ export default function PillarSurvey({ nickname }: { nickname?: string }) {
       )}
 
       {step === "results" && (
-        <ResultsStep answers={answers} sendFailed={sendFailed} onEdit={() => goTo("pick")} onRestart={restart} />
+        <ResultsStep
+          answers={answers}
+          texts={texts}
+          sendFailed={sendFailed}
+          onEdit={() => goTo("pick")}
+          onRestart={restart}
+        />
       )}
 
       {!["results", "resume"].includes(String(step)) && (
@@ -591,11 +600,13 @@ function ChoiceField({
 
 function PillarStep({
   pillar: p,
+  texts,
   answers,
   missing,
   onAnswer,
 }: {
   pillar: Pillar;
+  texts?: QuestionTexts;
   answers: PillarAnswers;
   missing: string[];
   onAnswer: (id: string, v: Value | undefined) => void;
@@ -620,7 +631,7 @@ function PillarStep({
               key={id}
               id={id}
               number={++n}
-              text={GAME_FILTER.text}
+              text={qText(GAME_FILTER.id, GAME_FILTER.text, texts)}
               options={YES_NO}
               value={answers[id]}
               missing={missing.includes(id)}
@@ -633,7 +644,7 @@ function PillarStep({
             <ChoiceField
               id={id}
               number={++n}
-              text={p.prefix ? `${p.prefix.replace("…", "")} ${it.text}` : it.text}
+              text={p.prefix ? `${p.prefix.replace("…", "")} ${qText(it.id, it.text, texts)}` : qText(it.id, it.text, texts)}
               options={p.kind === "truefalse" ? TRUE_FALSE : FREQ}
               numbered={p.kind !== "truefalse"}
               value={answers[id]}
@@ -862,11 +873,13 @@ function SubmitStep({
 
 function ResultsStep({
   answers,
+  texts,
   sendFailed,
   onEdit,
   onRestart,
 }: {
   answers: PillarAnswers;
+  texts?: QuestionTexts;
   sendFailed: boolean;
   onEdit: () => void;
   onRestart: () => void;
@@ -886,6 +899,7 @@ function ResultsStep({
   return (
     <PillarResults
       answers={clean}
+      texts={texts}
       sent={sent}
       onEdit={onEdit}
       onRestart={onRestart}

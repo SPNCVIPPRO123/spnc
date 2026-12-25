@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookHeart, CalendarDays, ExternalLink, FileSpreadsheet, LogOut } from "lucide-react";
+import { BookHeart, CalendarDays, ExternalLink, FileSpreadsheet, LogOut, PencilLine } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
 import StaffFilterBar from "@/components/staff/StaffFilterBar";
 import SheetConnect from "@/components/staff/SheetConnect";
@@ -123,6 +123,9 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         <div className="staff-head-actions">
           <Link href="/chuyen-vien/lich-hen" className="btn btn-soft btn-sm">
             <CalendarDays size={16} aria-hidden="true" /> Lịch hẹn tư vấn{waiting > 0 ? ` (${waiting} chờ xác nhận)` : ""}
+          </Link>
+          <Link href="/chuyen-vien/cau-hoi" className="btn btn-soft btn-sm">
+            <PencilLine size={16} aria-hidden="true" /> Sửa câu hỏi khảo sát
           </Link>
           <Link href="/chuyen-vien/truyen" className="btn btn-soft btn-sm">
             <BookHeart size={16} aria-hidden="true" /> Xưởng truyện Mochi

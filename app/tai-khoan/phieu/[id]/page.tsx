@@ -5,6 +5,7 @@ import PillarResults from "@/components/PillarResults";
 import { DASS_INFO, LEVEL_LABELS, scoreDass, type Answers, type DassKey } from "@/lib/legacySurvey";
 import { isPillarForm } from "@/lib/pillars";
 import { currentStudent, ownSubmission } from "@/lib/studentAuth";
+import { getQuestionTexts } from "@/lib/questionStore";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Kết quả khảo sát", robots: { index: false, follow: false } };
@@ -24,7 +25,7 @@ export default async function OwnResultPage({ params }: { params: Promise<{ id: 
         <Link href="/tai-khoan" className="link-button staff-back">
           <ArrowLeft size={16} aria-hidden="true" /> Tài khoản của em
         </Link>
-        {isPillarForm(answers) ? <PillarResults answers={answers} sent date={date} /> : <LegacyResult answers={answers} date={date} />}
+        {isPillarForm(answers) ? <PillarResults answers={answers} texts={await getQuestionTexts()} sent date={date} /> : <LegacyResult answers={answers} date={date} />}
       </div>
     </section>
   );

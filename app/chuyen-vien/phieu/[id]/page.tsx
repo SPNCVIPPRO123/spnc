@@ -10,6 +10,7 @@ import { isPillarForm, levelOf } from "@/lib/pillars";
 import { isStaff, isStaffConfigured } from "@/lib/staffAuth";
 import { getSubmission } from "@/lib/staffData";
 import { removeSubmission, setStatus } from "../../actions";
+import { getQuestionTexts } from "@/lib/questionStore";
 
 export const dynamic = "force-dynamic";
 
@@ -89,7 +90,7 @@ export default async function SubmissionPage({ params }: { params: Promise<{ id:
         </div>
       </div>
 
-      {isPillarForm(answers) ? <PillarSubmission answers={answers} /> : <LegacySubmission row={row} />}
+      {isPillarForm(answers) ? <PillarSubmission answers={answers} texts={await getQuestionTexts()} /> : <LegacySubmission row={row} />}
     </>
   );
 }

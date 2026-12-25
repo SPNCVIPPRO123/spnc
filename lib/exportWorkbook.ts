@@ -18,6 +18,7 @@ import {
   type Pillar,
   type PillarAnswers,
 } from "@/lib/pillars";
+import { qText, type QuestionTexts } from "@/lib/questionText";
 import type { Tone, XCell, XSheet } from "@/lib/xlsx";
 
 // file Excel của CV, tách theo từng phần của phiếu 10 trụ cột:
@@ -46,9 +47,12 @@ const LEAD_WIDTHS = [38, 16, 8, 16];
 const lead = (r: Row): XCell[] => [r.id, time(r.created_at), levelOf(r.answers as PillarAnswers) ?? "", levelCell(r.level)];
 
 // câu của 1 trụ cột theo đúng thứ tự lúc làm (câu lọc game HG nằm sau H6)
-function itemsOf(p: Pillar): { id: string; text: string }[] {
-  const list = p.items.map((it) => ({ id: it.id, text: p.prefix ? `${p.prefix.replace("…", "")} ${it.text}` : it.text }));
-  if (p.key === "H") list.splice(6, 0, { id: GAME_FILTER.id, text: GAME_FILTER.text });
+function itemsOf(p: Pillar, texts?: QuestionTexts): { id: string; text: string }[] {
+  const list = p.items.map((it) => {
+    const t = qText(it.id, it.text, texts);
+    return { id: it.id, text: p.prefix ? `${p.prefix.replace("…", "")} ${t}` : t };
+  });
+  if (p.key === "H") list.splice(6, 0, { id: GAME_FILTER.id, text: qText(GAME_FILTER.id, GAME_FILTER.text, texts) });
   return list;
 }
 
@@ -60,8 +64,8 @@ function pillarSheetName(p: Pillar): string {
 
 export type TabSpec = Omit<XSheet, "rows">;
 
-export function pillarSpec(p: Pillar): TabSpec {
-  const items = itemsOf(p);
+export function pillarSpec(p: Pillar, texts?: QuestionTexts): TabSpec {
+  const items = itemsOf(p, texts);
   const facets = p.facets ?? [];
   const tail =
     p.kind === "profile"
@@ -143,7 +147,7 @@ export function sortByLevel(raw: SubmissionRow[]): Row[] {
 }
 
 // trang "Câu hỏi": mã câu -> nội dung, cách trả lời, ghi chú
-export function questionTable(): string[][] {
+export function questionTable(texts?: QuestionTexts): string[][] {
   const all = [
     ...PILLARS.flatMap((p) => {
       const items = p.items.map((it) => ({ id: it.id, pillar: p as Pillar | null, it: it as Partial<Item> & { text: string } }));
@@ -153,7 +157,9 @@ export function questionTable(): string[][] {
     ...SAFETY.items.map((it) => ({ id: it.id, pillar: null as Pillar | null, it: it as Partial<Item> & { text: string } })),
   ];
   const rows = all.map(({ id, pillar, it }) => {
-    const text = pillar?.prefix ? `${pillar.prefix.replace("…", "")} ${it.text}` : it.text;
+    const edited = texts?.[id];
+    const base = edited ?? it.text;
+    const text = pillar?.prefix ? `${pillar.prefix.replace("…", "")} ${base}` : base;
     const scale = id.startsWith("AT")
       ? "Có / Không / Em không muốn trả lời"
       : id === GAME_FILTER.id
@@ -167,6 +173,7 @@ export function questionTable(): string[][] {
       it.key && `đáp án: ${it.key === "d" ? "Đúng" : "Sai"}`,
       id === GAME_FILTER.id && "chọn Không thì bỏ qua H7–H10",
       id === "AT5" && "chỉ hỏi khi AT1–AT4 có câu trả lời Có",
+      edited && `đã sửa câu chữ trên web, câu gốc: “${it.text}”`,
     ].filter(Boolean);
     return [id, pillar?.name ?? SAFETY.name, text, scale, notes.join("; ")];
   });
@@ -175,13 +182,13 @@ export function questionTable(): string[][] {
 
 export const QUESTION_WIDTHS = [10, 26, 70, 30, 34];
 
-export function exportWorkbook(raw: SubmissionRow[]): XSheet[] {
+export function exportWorkbook(raw: SubmissionRow[], texts?: QuestionTexts): XSheet[] {
   const rows = sortByLevel(raw);
   const pick = (cells: (XCell[] | null)[]) => cells.filter((c): c is XCell[] => c !== null);
-  const questions = questionTable();
+  const questions = questionTable(texts);
   return [
     { name: "Tổng hợp", header: EXPORT_HEADER, rows: rows.map(summaryCells), widths: EXPORT_WIDTHS, headerHeight: 32 },
-    ...PILLARS.map((p) => ({ ...pillarSpec(p), rows: pick(rows.map((r) => pillarCells(p, r))) })),
+    ...PILLARS.map((p) => ({ ...pillarSpec(p, texts), rows: pick(rows.map((r) => pillarCells(p, r))) })),
     { ...SAFETY_SPEC, rows: pick(rows.map(safetyCells)) },
     { name: "Câu hỏi", header: questions[0], rows: questions.slice(1), widths: QUESTION_WIDTHS },
   ];

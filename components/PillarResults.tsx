@@ -34,6 +34,7 @@ import {
   type PillarAnswers,
   type PillarScore,
 } from "@/lib/pillars";
+import { qText, type QuestionTexts } from "@/lib/questionText";
 
 // trang kết quả phiếu 10 trụ cột, dùng cho cả lúc vừa làm xong lẫn lúc HS xem lại trong tài khoản
 // biểu đồ cột chỉ gồm trụ cột đã làm (trừ tính cách), mặt đáng lo nhất lên đầu
@@ -54,6 +55,7 @@ function chatMessage(answers: PillarAnswers, top: PillarScore | undefined): stri
 
 export default function PillarResults({
   answers,
+  texts,
   sent,
   date,
   onEdit,
@@ -61,6 +63,7 @@ export default function PillarResults({
   extra,
 }: {
   answers: PillarAnswers;
+  texts?: QuestionTexts; // câu hỏi CV đã sửa
   sent: boolean;
   date?: string; // ngày làm phiếu, khi xem lại trong tài khoản
   onEdit?: () => void;
@@ -203,7 +206,7 @@ export default function PillarResults({
             <ol>
               {review.map(({ item, answer, correct }) => (
                 <li key={item.id} className={correct ? "is-correct" : "is-wrong"}>
-                  <p className="g-q">{item.text}</p>
+                  <p className="g-q">{qText(item.id, item.text, texts)}</p>
                   <p className="g-a">
                     {correct ? <CheckCircle2 size={16} aria-hidden="true" /> : <CircleAlert size={16} aria-hidden="true" />}
                     Đáp án: <strong>{item.key === "d" ? "Đúng" : "Sai"}</strong>

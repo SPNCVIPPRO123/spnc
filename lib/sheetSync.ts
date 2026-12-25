@@ -4,6 +4,7 @@ import { ensureSchema, sql } from "@/lib/db";
 import type { SubmissionRow } from "@/lib/staffData";
 import { sortByLevel } from "@/lib/exportWorkbook";
 import { checkWebhookUrl, classifyHtml, type SheetResult } from "@/lib/sheetMessages";
+import { getQuestionTexts } from "@/lib/questionStore";
 import { SHEET_FORMAT, sheetQuestions, sheetRow, sheetTabs } from "@/lib/sheetRows";
 
 // lưu phiếu sang Excel online (Google Sheets) qua Apps Script (code + cách cài ở google-sheets/)
@@ -81,7 +82,7 @@ async function post(cfg: SheetConfig, body: Record<string, unknown>, timeoutMs: 
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ ...body, secret, v: SHEET_FORMAT, tabs: sheetTabs() }),
+      body: JSON.stringify({ ...body, secret, v: SHEET_FORMAT, tabs: sheetTabs(await getQuestionTexts()) }),
       signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
     });
@@ -204,7 +205,7 @@ export function removeLater(id: string) {
 // phiếu khẩn cấp, có nguy cơ lên đầu giống file Excel
 async function fullSync(cfg: SheetConfig): Promise<SheetResult> {
   const rows = sortByLevel(await loadRows());
-  return post(cfg, { action: "full", rows: rows.map(sheetRow), questions: sheetQuestions() }, 55_000);
+  return post(cfg, { action: "full", rows: rows.map(sheetRow), questions: sheetQuestions(await getQuestionTexts()) }, 55_000);
 }
 
 export async function syncAll(): Promise<SheetResult> {
@@ -221,4 +222,16 @@ export async function pingSheet(): Promise<SheetResult> {
   const res = await post(cfg, { action: "ping" }, 15_000);
   if (res.code === "loi" && res.error === "Không rõ việc cần làm") return { ok: true, code: "ok", count: 0 };
   return res;
+}
+
+// CV vừa sửa câu hỏi: tiêu đề cột trên Sheets đổi -> ghi lại toàn bộ (chạy sau khi đã trả trang cho CV)
+export function resyncAllLater() {
+  after(() =>
+    quiet(
+      (async () => {
+        const cfg = await sheetConfig();
+        if (cfg) await record("tu-dong", await fullSync(cfg));
+      })(),
+    ),
+  );
 }

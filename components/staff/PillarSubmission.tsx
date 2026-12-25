@@ -16,12 +16,13 @@ import {
   visibleItems,
   type PillarAnswers,
 } from "@/lib/pillars";
+import { qText, type QuestionTexts } from "@/lib/questionText";
 import { THRESHOLDS } from "@/lib/surveyThresholds";
 
 // trang CV xem 1 phiếu 10 trụ cột: cảnh báo, điểm từng trụ cột + mặt nhỏ, tính cách, rồi toàn bộ câu trả lời
 // câu làm bật cảnh báo được tô đậm
 
-export default function PillarSubmission({ answers }: { answers: PillarAnswers }) {
+export default function PillarSubmission({ answers, texts }: { answers: PillarAnswers; texts?: QuestionTexts }) {
   const risk = riskOf(answers);
   const scores = pillarScores(answers);
   const traits = traitScores(answers);
@@ -111,7 +112,10 @@ export default function PillarSubmission({ answers }: { answers: PillarAnswers }
             <dl className="staff-answers">
               {requiredIds(p, answers).map((id) => {
                 const it = items.find((x) => x.id === id);
-                const text = id === GAME_FILTER.id ? GAME_FILTER.text : `${p.prefix ? `${p.prefix} ` : ""}${it?.text ?? ""}`;
+                const text =
+                  id === GAME_FILTER.id
+                    ? qText(id, GAME_FILTER.text, texts)
+                    : `${p.prefix ? `${p.prefix} ` : ""}${it ? qText(it.id, it.text, texts) : ""}`;
                 const extra =
                   p.kind === "truefalse" && it
                     ? answers[id] === it.key

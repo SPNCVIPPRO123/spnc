@@ -1,5 +1,6 @@
 import { hasDatabase } from "@/lib/db";
 import { exportWorkbook } from "@/lib/exportWorkbook";
+import { getQuestionTexts } from "@/lib/questionStore";
 import { isStaff } from "@/lib/staffAuth";
 import { filteredSubmissions } from "@/lib/staffData";
 import { applyFilters, parseFilters, todayVN } from "@/lib/staffFilters";
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
 
   const range = f.tu || f.den ? `${f.tu ?? "dau"}-den-${f.den ?? todayVN()}` : `tat-ca-${todayVN()}`;
   const name = `${f.ll === "co" ? "lien-lac-hoc-sinh" : "phieu-khao-sat"}-${range}.xlsx`;
-  const file = buildWorkbook(exportWorkbook(rows));
+  const file = buildWorkbook(exportWorkbook(rows, await getQuestionTexts()));
 
   return new Response(new Uint8Array(file), {
     headers: {
