@@ -5,6 +5,7 @@ import { clearStaffCookie, isStaff } from "@/lib/staffAuth";
 import { deleteSubmission, updateStatus, type Status } from "@/lib/staffData";
 import { STAFF_NOTE_MAX, type AppointmentStatus } from "@/lib/booking";
 import { openCallNow, setAppointmentStatus } from "@/lib/bookingData";
+import { removeLater, syncLater } from "@/lib/sheetSync";
 
 export async function logout() {
   await clearStaffCookie();
@@ -16,12 +17,15 @@ export async function setStatus(form: FormData) {
   const id = String(form.get("id") ?? "");
   const status = form.get("status") === "da-xu-ly" ? "da-xu-ly" : ("moi" as Status);
   await updateStatus(id, status);
+  syncLater(id);
   redirect(`/chuyen-vien/phieu/${encodeURIComponent(id)}`);
 }
 
 export async function removeSubmission(form: FormData) {
   if (!(await isStaff())) redirect("/chuyen-vien");
-  await deleteSubmission(String(form.get("id") ?? ""));
+  const id = String(form.get("id") ?? "");
+  await deleteSubmission(id);
+  removeLater(id);
   redirect("/chuyen-vien");
 }
 

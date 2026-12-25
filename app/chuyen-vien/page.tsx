@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookHeart, CalendarDays, FileSpreadsheet, LogOut } from "lucide-react";
+import { BookHeart, CalendarDays, ExternalLink, FileSpreadsheet, LogOut, RefreshCw } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
 import { AlertBadges, StatusBadge, formatTime } from "@/components/StaffBadges";
 import { hasDatabase } from "@/lib/db";
@@ -9,6 +9,7 @@ import { listSubmissions, type Filter } from "@/lib/staffData";
 import { waitingCount } from "@/lib/bookingData";
 import { DASS_INFO, LEVEL_LABELS, legacyNeedsFollowUp, scoreDass, type DassKey } from "@/lib/legacySurvey";
 import { chosenPillars, isPillarForm, levelOf, needsFollowUp, pillarScores } from "@/lib/pillars";
+import { sheetEnabled } from "@/lib/sheetSync";
 import { logout } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,11 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: "moi", label: "Chưa xử lý" },
 ];
 
-export default async function StaffPage({ searchParams }: { searchParams: Promise<{ loc?: string; trang?: string }> }) {
+export default async function StaffPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ loc?: string; trang?: string; sheet?: string; n?: string }>;
+}) {
   if (!hasDatabase() || !isStaffConfigured()) return <StaffSetupNotice />;
   if (!(await isStaff())) redirect("/dang-nhap?vai=chuyen-vien");
 
@@ -70,6 +75,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         File Excel có thông tin liên lạc của học sinh: chỉ lưu trên máy của chuyên viên, không gửi qua nhóm chat, và xóa
         khi không cần nữa.
       </p>
+      {sheetEnabled() && <SheetBox result={params.sheet} count={params.n} />}
 
       <nav className="staff-filters" aria-label="Lọc phiếu">
         {FILTERS.map((f) => (
@@ -172,5 +178,33 @@ function LegacyChips({ answers }: { answers: Parameters<typeof scoreDass>[0] }) 
         </span>
       ))}
     </>
+  );
+}
+
+// Google Sheets: phiếu mới tự chép sang, nút này để chép lại toàn bộ (lần đầu cài, hoặc khi thấy thiếu)
+function SheetBox({ result, count }: { result?: string; count?: string }) {
+  const link = process.env.SHEET_LINK;
+  return (
+    <div className="staff-sheet">
+      <p>
+        <strong>Google Sheets:</strong> phiếu mới tự chép sang, trang “Ẩn danh” và trang “Liên lạc”.
+        {result === "ok" && <span className="staff-sheet-ok"> Đã chép lại {Number(count) || 0} phiếu.</span>}
+        {result === "loi" && (
+          <span className="staff-urgent-text"> Chưa chép được, xem lại link Apps Script và mã bí mật trên Vercel.</span>
+        )}
+      </p>
+      <div className="staff-head-actions">
+        {link?.startsWith("https://docs.google.com/") && (
+          <a className="btn btn-soft btn-sm" href={link} target="_blank" rel="noopener noreferrer">
+            <ExternalLink size={16} aria-hidden="true" /> Mở Google Sheets
+          </a>
+        )}
+        <form action="/chuyen-vien/dong-bo-sheet" method="post">
+          <button type="submit" className="btn btn-outline btn-sm">
+            <RefreshCw size={16} aria-hidden="true" /> Chép lại toàn bộ
+          </button>
+        </form>
+      </div>
+    </div>
   );
 }

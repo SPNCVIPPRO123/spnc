@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { ensureSchema, sql } from "@/lib/db";
 import { currentStudent } from "@/lib/studentAuth";
 import { riskOf } from "@/lib/pillars";
+import { syncLater } from "@/lib/sheetSync";
 import { sanitizeAnswers, sanitizeContact } from "@/lib/submission";
 
 export const runtime = "nodejs";
@@ -81,7 +82,10 @@ export async function POST(req: Request) {
             status = CASE WHEN ${risk.risk} THEN 'moi' ELSE status END
         WHERE id = ${body.id} AND edit_token_hash = ${hashToken(body.token)}
         RETURNING id`;
-      if (rows.length > 0) return json({ id: body.id, token: body.token });
+      if (rows.length > 0) {
+        syncLater(body.id);
+        return json({ id: body.id, token: body.token });
+      }
     }
 
     const id = randomUUID();
@@ -90,6 +94,7 @@ export async function POST(req: Request) {
       INSERT INTO survey_submissions (id, edit_token_hash, answers, contact, contact_at, urgent, safety, protection, student_id)
       VALUES (${id}, ${hashToken(token)}, ${data}::jsonb, ${contact}, ${contact ? new Date() : null}, ${risk.urgent},
               ${risk.risk}, false, ${studentId})`;
+    syncLater(id);
     return json({ id, token });
   } catch (err) {
     console.error("[khao-sat] Lỗi lưu phiếu:", err);

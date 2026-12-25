@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { ensureSchema, sql } from "@/lib/db";
+import { syncLater } from "@/lib/sheetSync";
 import { CONTACT_MAX } from "@/lib/submission";
 
 export const runtime = "nodejs";
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
       WHERE id = ${body.id} AND edit_token_hash = ${hashToken(body.token)}
       RETURNING id`;
     if (rows.length === 0) return json({ error: "not_found" }, 404);
+    syncLater(body.id); // xóa liên lạc thì phiếu chuyển từ trang "Liên lạc" về "Ẩn danh"
     return json({ ok: true });
   } catch (err) {
     console.error("[khao-sat] Lỗi lưu liên lạc:", err);
