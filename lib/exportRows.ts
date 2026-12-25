@@ -25,6 +25,15 @@ export function time(v: string | Date | null | undefined): string {
 
 export const LEVELS = ["Khẩn cấp", "Có nguy cơ", "Cần liên hệ sớm", "Bình thường"];
 
+// 0 khẩn cấp · 1 có nguy cơ · 2 cần liên hệ sớm · 3 bình thường (dùng chung cho Excel, Sheets, bộ lọc trang CV)
+export function rowLevel(r: SubmissionRow): number {
+  if (isPillarForm(r.answers)) {
+    const risk = riskOf(r.answers);
+    return risk.urgent ? 0 : risk.risk ? 1 : needsFollowUp(r.answers) ? 2 : 3;
+  }
+  return r.urgent ? 0 : r.safety || r.protection ? 1 : legacyNeedsFollowUp(r.answers) ? 2 : 3;
+}
+
 export function exportRow(r: SubmissionRow): string[] {
   const contact = [
     r.contact ?? "",
@@ -40,7 +49,7 @@ export function exportRow(r: SubmissionRow): string[] {
     const byKey = Object.fromEntries(scores.map((s) => [s.key, s]));
     const top = scores.find((s) => s.band !== "ok");
     const traits = traitScores(a);
-    const level = risk.urgent ? 0 : risk.risk ? 1 : needsFollowUp(a) ? 2 : 3;
+    const level = rowLevel(r);
     return [
       LEVELS[level],
       ...contact,
@@ -60,7 +69,7 @@ export function exportRow(r: SubmissionRow): string[] {
   // phiếu cũ
   const a = r.answers;
   const dass = scoreDass(a);
-  const level = r.urgent ? 0 : r.safety || r.protection ? 1 : legacyNeedsFollowUp(a) ? 2 : 3;
+  const level = rowLevel(r);
   const legacy = [
     ...(Object.keys(DASS_INFO) as DassKey[]).map((k) => `${DASS_INFO[k].name}: ${LEVEL_LABELS[dass[k].level]}`),
     ...worries(a).map((w) => `bận lòng về ${w.area.toLowerCase()}`),

@@ -2,11 +2,11 @@ import "server-only";
 import { ensureSchema, sql } from "@/lib/db";
 import { isStaff } from "@/lib/staffAuth";
 import type { Answers } from "@/lib/legacySurvey";
+import { dateBounds, type StaffFilters } from "@/lib/staffFilters";
 
 // mọi query phiếu đều qua đây và đều check đăng nhập CV trước
 
 export type Status = "moi" | "da-xu-ly";
-export type Filter = "tat-ca" | "canh-bao" | "moi";
 
 export type SubmissionRow = {
   id: string;
@@ -23,8 +23,6 @@ export type SubmissionRow = {
   contact_at?: string | Date | null;
 };
 
-export const PAGE_SIZE = 50;
-
 async function db() {
   if (!(await isStaff())) throw new Error("Chưa đăng nhập chuyên viên");
   if (!sql) throw new Error("Chưa có DATABASE_URL");
@@ -32,31 +30,42 @@ async function db() {
   return sql;
 }
 
-export async function listSubmissions(filter: Filter, page: number) {
+// số đếm trên đầu trang CV, luôn tính trên toàn bộ phiếu (ko theo bộ lọc) để ko sót phiếu khẩn
+export async function overallCounts() {
   const q = await db();
-  const offset = (page - 1) * PAGE_SIZE;
-  const alertsOnly = filter === "canh-bao";
-  const newOnly = filter === "moi";
-  // phiếu chưa xử lý có nguy cơ lên đầu: nguy cơ khẩn (AT5, phiếu cũ là C5) trước rồi tới mấy cảnh báo khác
-  const rows = (await q`
-    SELECT ss.id, ss.created_at, ss.updated_at, ss.answers, ss.contact, ss.contact_later, ss.urgent, ss.safety, ss.protection,
-           ss.status, st.nickname
-    FROM survey_submissions ss LEFT JOIN students st ON st.id = ss.student_id
-    WHERE (${!alertsOnly} OR ss.urgent OR ss.safety OR ss.protection) AND (${!newOnly} OR ss.status = 'moi')
-    ORDER BY (ss.status = 'moi' AND ss.urgent) DESC, (ss.status = 'moi' AND (ss.safety OR ss.protection)) DESC,
-             ss.created_at DESC
-    LIMIT ${PAGE_SIZE + 1} OFFSET ${offset}`) as SubmissionRow[];
   const [counts] = await q`
     SELECT count(*)::int AS total,
            count(*) FILTER (WHERE status = 'moi')::int AS open,
            count(*) FILTER (WHERE status = 'moi' AND urgent)::int AS urgent,
            count(*) FILTER (WHERE status = 'moi' AND (safety OR protection))::int AS alerts
     FROM survey_submissions`;
-  return {
-    rows: rows.slice(0, PAGE_SIZE),
-    hasMore: rows.length > PAGE_SIZE,
-    counts: counts as { total: number; open: number; urgent: number; alerts: number },
-  };
+  return counts as { total: number; open: number; urgent: number; alerts: number };
+}
+
+// ô tìm: thoát mấy ký tự đặc biệt của ILIKE (\ % _) để gõ gì tìm nấy
+export function likePattern(q: string | undefined): string | null {
+  return q ? `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` : null;
+}
+
+// phần lọc làm được bằng SQL: khoảng ngày, trạng thái, có/ko liên lạc, ô tìm
+// mức độ, cấp, chủ đề cần chấm điểm nên lọc tiếp ở lib/staffFilters.ts (applyFilters)
+// tối đa 5000 phiếu mới nhất trong khoảng đã chọn
+export async function filteredSubmissions(f: StaffFilters): Promise<SubmissionRow[]> {
+  const q = await db();
+  const { from, to } = dateBounds(f);
+  const like = likePattern(f.q);
+  return (await q`
+    SELECT ss.id, ss.created_at, ss.updated_at, ss.answers, ss.contact, ss.contact_later, ss.contact_at, ss.urgent,
+           ss.safety, ss.protection, ss.status, st.nickname
+    FROM survey_submissions ss LEFT JOIN students st ON st.id = ss.student_id
+    WHERE (${from}::timestamptz IS NULL OR ss.created_at >= ${from}::timestamptz)
+      AND (${to}::timestamptz IS NULL OR ss.created_at < ${to}::timestamptz)
+      AND (${f.tt ?? null}::text IS NULL OR ss.status = ${f.tt ?? null}::text)
+      AND (${f.ll ?? null}::text IS NULL OR (${f.ll ?? null}::text = 'co') = (ss.contact IS NOT NULL))
+      AND (${like}::text IS NULL OR ss.contact ILIKE ${like}::text OR st.nickname ILIKE ${like}::text
+           OR ss.id ILIKE ${like}::text)
+    ORDER BY ss.created_at DESC
+    LIMIT 5000`) as SubmissionRow[];
 }
 
 export async function getSubmission(id: string): Promise<SubmissionRow | null> {
@@ -77,17 +86,4 @@ export async function updateStatus(id: string, status: Status) {
 export async function deleteSubmission(id: string) {
   const q = await db();
   await q`DELETE FROM survey_submissions WHERE id = ${id}`;
-}
-
-// dữ liệu cho file Excel: mặc định chỉ phiếu có để lại liên lạc, tối đa 5000 phiếu
-// phiếu có nguy cơ lên đầu (route xuất Excel còn xếp lại theo mức độ)
-export async function exportSubmissions(withContactOnly: boolean): Promise<SubmissionRow[]> {
-  const q = await db();
-  return (await q`
-    SELECT ss.id, ss.created_at, ss.updated_at, ss.answers, ss.contact, ss.contact_later, ss.contact_at, ss.urgent,
-           ss.safety, ss.protection, ss.status, st.nickname
-    FROM survey_submissions ss LEFT JOIN students st ON st.id = ss.student_id
-    WHERE (${!withContactOnly} OR ss.contact IS NOT NULL)
-    ORDER BY ss.urgent DESC, (ss.safety OR ss.protection) DESC, ss.created_at DESC
-    LIMIT 5000`) as SubmissionRow[];
 }

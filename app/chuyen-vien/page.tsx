@@ -2,37 +2,93 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BookHeart, CalendarDays, ExternalLink, FileSpreadsheet, LogOut, RefreshCw } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
-import { AlertBadges, StatusBadge, formatTime } from "@/components/StaffBadges";
+import StaffFilterBar from "@/components/staff/StaffFilterBar";
+import SubmissionList from "@/components/staff/SubmissionList";
 import { hasDatabase } from "@/lib/db";
+import { LEVELS } from "@/lib/exportRows";
 import { isStaff, isStaffConfigured } from "@/lib/staffAuth";
-import { listSubmissions, type Filter } from "@/lib/staffData";
+import { filteredSubmissions, overallCounts } from "@/lib/staffData";
+import {
+  LEVEL_FILTERS,
+  LEVEL_IDS,
+  PAGE_SIZE,
+  SORTS,
+  TOPICS,
+  applyFilters,
+  dateLabel,
+  datePresets,
+  hasFilters,
+  parseFilters,
+  toQuery,
+  todayVN,
+  type StaffFilters,
+} from "@/lib/staffFilters";
 import { waitingCount } from "@/lib/bookingData";
-import { DASS_INFO, LEVEL_LABELS, legacyNeedsFollowUp, scoreDass, type DassKey } from "@/lib/legacySurvey";
-import { chosenPillars, isPillarForm, levelOf, needsFollowUp, pillarScores } from "@/lib/pillars";
 import { sheetEnabled } from "@/lib/sheetSync";
 import { logout } from "./actions";
 
 export const dynamic = "force-dynamic";
 
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "tat-ca", label: "Tất cả" },
-  { id: "canh-bao", label: "Có cảnh báo" },
-  { id: "moi", label: "Chưa xử lý" },
+type Params = Record<string, string | string[] | undefined>;
+
+const FIELDS = [
+  { name: "muc", label: "Mức độ", all: "Tất cả", options: LEVEL_FILTERS.map((x) => ({ id: x.id, label: x.label })) },
+  {
+    name: "tt",
+    label: "Trạng thái",
+    all: "Tất cả",
+    options: [
+      { id: "moi", label: "Chưa xử lý" },
+      { id: "da-xu-ly", label: "Đã xử lý" },
+    ],
+  },
+  {
+    name: "ll",
+    label: "Liên lạc",
+    all: "Tất cả",
+    options: [
+      { id: "co", label: "Có để lại liên lạc" },
+      { id: "khong", label: "Ẩn danh" },
+    ],
+  },
+  {
+    name: "cap",
+    label: "Cấp học",
+    all: "THCS và THPT",
+    options: [
+      { id: "THCS", label: "THCS (lớp 6–9)" },
+      { id: "THPT", label: "THPT (lớp 10–12)" },
+    ],
+  },
+  { name: "cd", label: "Chủ đề cần chú ý", all: "Mọi chủ đề", options: TOPICS },
+  {
+    name: "mau",
+    label: "Mẫu phiếu",
+    all: "Cả hai mẫu",
+    options: [
+      { id: "moi", label: "Phiếu 10 trụ cột" },
+      { id: "cu", label: "Mẫu cũ 9 phần" },
+    ],
+  },
+  { name: "xep", label: "Sắp xếp", all: "Nguy cơ lên đầu", options: SORTS.filter((s) => s.id !== "nguy-co") },
 ];
 
-export default async function StaffPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ loc?: string; trang?: string; sheet?: string; n?: string }>;
-}) {
+export default async function StaffPage({ searchParams }: { searchParams: Promise<Params> }) {
   if (!hasDatabase() || !isStaffConfigured()) return <StaffSetupNotice />;
   if (!(await isStaff())) redirect("/dang-nhap?vai=chuyen-vien");
 
   const params = await searchParams;
-  const filter: Filter = FILTERS.some((f) => f.id === params.loc) ? (params.loc as Filter) : "tat-ca";
-  const page = Math.max(1, Math.floor(Number(params.trang)) || 1);
-  const [{ rows, hasMore, counts }, waiting] = await Promise.all([listSubmissions(filter, page), waitingCount()]);
-  const href = (f: Filter, p = 1) => `/chuyen-vien?loc=${f}${p > 1 ? `&trang=${p}` : ""}`;
+  const f = parseFilters(params);
+  const page = Math.max(1, Math.floor(Number(Array.isArray(params.trang) ? params.trang[0] : params.trang)) || 1);
+  const [raw, counts, waiting] = await Promise.all([filteredSubmissions(f), overallCounts(), waitingCount()]);
+  const { rows, levelCounts, total } = applyFilters(raw, f);
+  const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const link = (next: StaffFilters, extra: Record<string, string | number | undefined> = {}) =>
+    `/chuyen-vien${toQuery(next, extra)}`;
+  const today = todayVN();
+  const sheet = typeof params.sheet === "string" ? params.sheet : undefined;
+  const sheetCount = typeof params.n === "string" ? params.n : undefined;
 
   return (
     <>
@@ -44,10 +100,18 @@ export default async function StaffPage({
             {counts.urgent > 0 && (
               <>
                 {" "}
-                · <strong className="staff-urgent-text">{counts.urgent} phiếu nguy cơ khẩn</strong>
+                ·{" "}
+                <Link className="staff-urgent-text" href={link({ muc: "khan", tt: "moi" })}>
+                  <strong>{counts.urgent} phiếu nguy cơ khẩn chưa xử lý</strong>
+                </Link>
               </>
             )}
-            {counts.alerts > 0 && <> · {counts.alerts} phiếu có dấu hiệu nguy cơ chưa xử lý</>}
+            {counts.alerts > 0 && (
+              <>
+                {" "}
+                · <Link href={link({ muc: "canh-bao", tt: "moi" })}>{counts.alerts} phiếu có dấu hiệu nguy cơ chưa xử lý</Link>
+              </>
+            )}
           </p>
         </div>
         <div className="staff-head-actions">
@@ -57,13 +121,6 @@ export default async function StaffPage({
           <Link href="/chuyen-vien/truyen" className="btn btn-soft btn-sm">
             <BookHeart size={16} aria-hidden="true" /> Xưởng truyện Mochi
           </Link>
-          {/* dùng <a> chứ ko dùng Link để tải file */}
-          <a className="btn btn-primary btn-sm" href="/chuyen-vien/xuat-excel" download>
-            <FileSpreadsheet size={16} aria-hidden="true" /> Xuất Excel liên lạc
-          </a>
-          <a className="btn btn-outline btn-sm" href="/chuyen-vien/xuat-excel?loai=tat-ca" download>
-            <FileSpreadsheet size={16} aria-hidden="true" /> Xuất tất cả phiếu
-          </a>
           <form action={logout}>
             <button type="submit" className="btn btn-outline btn-sm">
               <LogOut size={16} aria-hidden="true" /> Đăng xuất
@@ -71,112 +128,87 @@ export default async function StaffPage({
           </form>
         </div>
       </div>
+
+      <StaffFilterBar
+        values={Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined)) as Record<string, string>}
+        fields={FIELDS}
+        presets={datePresets().map((p) => ({
+          label: p.label,
+          href: link({ ...f, tu: p.tu, den: p.den }),
+          active: p.tu === f.tu && p.den === f.den,
+        }))}
+        today={today}
+        clearHref={hasFilters(f) ? "/chuyen-vien" : null}
+      />
+
+      <div className="staff-summary">
+        <p>
+          <strong>{total} phiếu</strong> · {dateLabel(f)}
+          {raw.length >= 5000 && <span className="survey-muted"> (chỉ tính 5000 phiếu mới nhất, chọn khoảng ngày hẹp hơn)</span>}
+        </p>
+        <div className="staff-levels" aria-label="Lọc nhanh theo mức độ">
+          {LEVEL_IDS.map((id, i) => (
+            <Link
+              key={id}
+              href={link({ ...f, muc: f.muc === id ? undefined : id })}
+              className={`staff-level lv-${i} ${f.muc === id ? "is-active" : ""}`}
+            >
+              {LEVELS[i]} <b>{levelCounts[i]}</b>
+            </Link>
+          ))}
+        </div>
+        <div className="staff-head-actions">
+          {/* dùng <a> chứ ko dùng Link để tải file */}
+          <a className="btn btn-primary btn-sm" href={`/chuyen-vien/xuat-excel${toQuery(f)}`} download>
+            <FileSpreadsheet size={16} aria-hidden="true" /> Xuất Excel ({total} phiếu đang lọc)
+          </a>
+          {f.ll !== "co" && (
+            <a className="btn btn-outline btn-sm" href={`/chuyen-vien/xuat-excel${toQuery({ ...f, ll: "co" })}`} download>
+              <FileSpreadsheet size={16} aria-hidden="true" /> Chỉ phiếu có liên lạc
+            </a>
+          )}
+        </div>
+      </div>
       <p className="survey-muted small staff-export-note">
         File Excel có thông tin liên lạc của học sinh: chỉ lưu trên máy của chuyên viên, không gửi qua nhóm chat, và xóa
         khi không cần nữa.
       </p>
-      {sheetEnabled() && <SheetBox result={params.sheet} count={params.n} />}
+      {sheetEnabled() && <SheetBox result={sheet} count={sheetCount} />}
 
-      <nav className="staff-filters" aria-label="Lọc phiếu">
-        {FILTERS.map((f) => (
-          <Link key={f.id} href={href(f.id)} className={`staff-filter ${f.id === filter ? "is-active" : ""}`}>
-            {f.label}
-          </Link>
-        ))}
-      </nav>
-
-      {rows.length === 0 ? (
+      {shown.length === 0 ? (
         <div className="survey-card survey-center">
-          <p>Chưa có phiếu nào{filter !== "tat-ca" ? " trong mục này" : ""}.</p>
+          <p>{counts.total === 0 ? "Chưa có phiếu nào." : "Không có phiếu nào khớp bộ lọc này."}</p>
+          {hasFilters(f) && (
+            <Link className="btn btn-outline btn-sm" href="/chuyen-vien">
+              Xóa bộ lọc
+            </Link>
+          )}
         </div>
       ) : (
-        <ul className="staff-list">
-          {rows.map((row) => {
-            const isNew = isPillarForm(row.answers);
-            const follow = isNew ? needsFollowUp(row.answers) : legacyNeedsFollowUp(row.answers);
-            return (
-              <li key={row.id}>
-                <Link
-                  href={`/chuyen-vien/phieu/${row.id}`}
-                  className={`staff-row ${row.urgent ? "is-urgent" : row.safety || row.protection ? "is-alert" : ""} ${
-                    row.status === "da-xu-ly" ? "is-done" : ""
-                  }`}
-                >
-                  <div className="staff-row-top">
-                    <strong>
-                      {row.nickname ? `${row.nickname} · ` : ""}
-                      {isNew
-                        ? `${levelOf(row.answers) ?? "?"} · ${chosenPillars(row.answers).length} chủ đề`
-                        : `Lớp ${String(row.answers.A1 ?? "?")} · mẫu cũ`}{" "}
-                      · {formatTime(row.created_at)}
-                    </strong>
-                    <StatusBadge status={row.status} />
-                  </div>
-                  <AlertBadges row={row} />
-                  <div className="staff-row-meta">
-                    {isNew ? <PillarChips answers={row.answers} /> : <LegacyChips answers={row.answers} />}
-                    {!row.urgent && follow && <span className="dass-chip level-3">Cần liên hệ sớm</span>}
-                    <span>
-                      {row.contact
-                        ? row.contact_later
-                          ? "Để lại liên lạc ở khung mời sau kết quả"
-                          : "Có để lại liên lạc"
-                        : "Không để lại liên lạc"}
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <SubmissionList rows={shown} />
       )}
 
-      {(page > 1 || hasMore) && (
+      {pages > 1 && (
         <div className="survey-nav">
           {page > 1 ? (
-            <Link className="btn btn-outline btn-sm" href={href(filter, page - 1)}>
+            <Link className="btn btn-outline btn-sm" href={link(f, { trang: page - 1 })}>
               Trang trước
             </Link>
           ) : (
             <span />
           )}
-          {hasMore && (
-            <Link className="btn btn-outline btn-sm" href={href(filter, page + 1)}>
+          <span className="survey-muted small">
+            Trang {page}/{pages}
+          </span>
+          {page < pages ? (
+            <Link className="btn btn-outline btn-sm" href={link(f, { trang: page + 1 })}>
               Trang sau
             </Link>
+          ) : (
+            <span />
           )}
         </div>
       )}
-    </>
-  );
-}
-
-// mấy trụ cột cao nhất của phiếu mới (đỏ, vàng trước)
-function PillarChips({ answers }: { answers: Parameters<typeof pillarScores>[0] }) {
-  const scores = pillarScores(answers);
-  const shown = scores.filter((s) => s.band !== "ok").slice(0, 4);
-  if (shown.length === 0)
-    return <span className="dass-chip level-0">{scores.length ? "Các chủ đề đều ở mức ổn" : "Chỉ làm phần tính cách"}</span>;
-  return (
-    <>
-      {shown.map((s) => (
-        <span key={s.key} className={`dass-chip level-${s.band === "red" ? 3 : 1}`}>
-          {s.name}: {s.score}
-        </span>
-      ))}
-    </>
-  );
-}
-
-function LegacyChips({ answers }: { answers: Parameters<typeof scoreDass>[0] }) {
-  const dass = scoreDass(answers);
-  return (
-    <>
-      {(Object.keys(dass) as DassKey[]).map((k) => (
-        <span key={k} className={`dass-chip level-${dass[k].level}`}>
-          {DASS_INFO[k].name}: {LEVEL_LABELS[dass[k].level]}
-        </span>
-      ))}
     </>
   );
 }
