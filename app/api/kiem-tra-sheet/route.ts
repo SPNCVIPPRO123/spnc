@@ -1,5 +1,5 @@
-import { missingVars, sheetMessage } from "@/lib/sheetMessages";
-import { pingSheet } from "@/lib/sheetSync";
+import { sheetMessage } from "@/lib/sheetMessages";
+import { pingSheet, sheetConfig } from "@/lib/sheetSync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,7 +10,8 @@ export async function GET() {
   const r = await pingSheet();
   const ketQua = r.ok
     ? "Đã nối được với Excel online. Bấm “Lưu vào Excel online” ở trang chuyên viên để lưu các phiếu đã có."
-    : sheetMessage(r.code, { missing: missingVars(process.env), detail: r.code === "loi" ? r.error?.slice(0, 200) : undefined });
+    : sheetMessage(r.code, { detail: r.code === "loi" ? r.error?.slice(0, 200) : undefined });
+  const cfg = r.code === "chua-cai" ? null : await sheetConfig();
   // chưa có biến thì kèm vài thông tin để biết vì sao (chỉ tên biến, ko bao giờ có giá trị)
   const chanDoan =
     r.code === "chua-cai"
@@ -22,7 +23,14 @@ export async function GET() {
         }
       : undefined;
   return Response.json(
-    { noiDuoc: r.ok, ma: r.code, ketQua, chanDoan, luc: new Date().toISOString() },
+    {
+      noiDuoc: r.ok,
+      ma: r.code,
+      ketQua,
+      noiQua: cfg ? (cfg.source === "vercel" ? "biến trên Vercel" : "trang chuyên viên") : undefined,
+      chanDoan,
+      luc: new Date().toISOString(),
+    },
     { headers: { "Cache-Control": "public, max-age=0, s-maxage=60" } },
   );
 }

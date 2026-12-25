@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { BookHeart, CalendarDays, ExternalLink, FileSpreadsheet, LogOut } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
 import StaffFilterBar from "@/components/staff/StaffFilterBar";
+import SheetConnect from "@/components/staff/SheetConnect";
 import SheetPanel from "@/components/staff/SheetPanel";
 import SheetSaveButton from "@/components/staff/SheetSaveButton";
 import SubmissionList from "@/components/staff/SubmissionList";
@@ -26,8 +27,7 @@ import {
   type StaffFilters,
 } from "@/lib/staffFilters";
 import { waitingCount } from "@/lib/bookingData";
-import { missingVars } from "@/lib/sheetMessages";
-import { sheetEnabled, sheetStatus } from "@/lib/sheetSync";
+import { hasSavedSecret, sheetConfig, sheetStatus } from "@/lib/sheetSync";
 import { logout } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -92,7 +92,9 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const today = todayVN();
   const sheet = typeof params.sheet === "string" ? params.sheet : undefined;
   const sheetCount = typeof params.n === "string" ? params.n : undefined;
-  const sheetLink = process.env.SHEET_LINK?.startsWith("https://docs.google.com/") ? process.env.SHEET_LINK : undefined;
+  const noi = typeof params.noi === "string" ? params.noi.slice(0, 40) : undefined;
+  const sheetCfg = await sheetConfig();
+  const sheetLink = sheetCfg?.link?.startsWith("https://docs.google.com/") ? sheetCfg.link : undefined;
 
   return (
     <>
@@ -179,14 +181,17 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           )}
         </div>
       </div>
-      <SheetPanel
-        enabled={sheetEnabled()}
-        missing={missingVars(process.env)}
-        status={await sheetStatus()}
-        pressed={sheet}
-        count={sheetCount ? Number(sheetCount) || 0 : undefined}
-        link={sheetLink}
-      />
+      {/* vừa bấm nối thì ô nối đã báo kết quả, ko cần ô trạng thái nhắc lại "chưa nối" */}
+      {!(noi && !sheetCfg) && (
+        <SheetPanel
+          enabled={!!sheetCfg}
+          status={sheetCfg ? await sheetStatus() : null}
+          pressed={sheet}
+          count={sheetCount ? Number(sheetCount) || 0 : undefined}
+          link={sheetLink}
+        />
+      )}
+      <SheetConnect config={sheetCfg} savedSecret={await hasSavedSecret()} result={noi} />
       <p className="survey-muted small staff-export-note">
         File Excel có sheet Tổng hợp, mỗi chủ đề một sheet (mỗi câu hỏi một cột, kèm điểm và mức), sheet An toàn và sheet
         Câu hỏi để tra mã câu. “Lưu vào Excel online” ghi tất cả phiếu (không theo bộ lọc) sang Google Sheets cũng chia

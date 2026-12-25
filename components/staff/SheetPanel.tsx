@@ -7,7 +7,6 @@ import type { SheetStatus } from "@/lib/sheetSync";
 // status lấy từ DB (bảng sheet_sync_status), nên lỗi lúc tự lưu phiếu mới cũng hiện ở đây
 type Props = {
   enabled: boolean;
-  missing: string; // tên biến còn thiếu trên Vercel
   status: SheetStatus | null;
   pressed?: string; // ?sheet=<code> sau khi bấm nút
   count?: number;
@@ -16,7 +15,7 @@ type Props = {
 
 const KIND = { "tu-dong": "tự lưu phiếu mới", nut: "bấm nút" } as Record<string, string>;
 
-export default function SheetPanel({ enabled, missing, status, pressed, count, link }: Props) {
+export default function SheetPanel({ enabled, status, pressed, count, link }: Props) {
   const open = link && (
     <a className="btn btn-soft btn-sm" href={link} target="_blank" rel="noopener noreferrer">
       <ExternalLink size={16} aria-hidden="true" /> Mở Excel online
@@ -26,7 +25,7 @@ export default function SheetPanel({ enabled, missing, status, pressed, count, l
   if (!enabled)
     return (
       <div className="staff-sheet is-error" role="status">
-        <p>{sheetMessage("chua-cai", { missing })}</p>
+        <p>{sheetMessage("chua-cai")}</p>
       </div>
     );
 

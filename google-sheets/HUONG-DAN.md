@@ -26,7 +26,7 @@ Cài lần đầu: làm 1 lần, mất khoảng 10 phút.
 
 1. Trong Google Sheet, chọn **Tiện ích mở rộng → Apps Script** (Extensions → Apps Script).
 2. Xóa hết code mẫu, dán toàn bộ nội dung file `Code.gs` (cùng thư mục với file này).
-3. Sửa dòng `const SECRET = "DOI-THANH-MA-BI-MAT-CUA-NHOM";`: thay bằng một chuỗi dài, khó đoán, ít nhất 20 ký tự, chỉ dùng chữ không dấu và số. Ghi lại chuỗi này để dán vào Vercel ở bước 4.
+3. Sửa dòng `const SECRET = "DOI-THANH-MA-BI-MAT-CUA-NHOM";`: thay bằng một chuỗi dài, khó đoán, ít nhất 20 ký tự, chỉ dùng chữ không dấu và số. Ghi lại chuỗi này để dán vào trang chuyên viên ở bước 4.
 4. Bấm biểu tượng lưu (hoặc Ctrl + S).
 
 ## 3. Triển khai thành Web app
@@ -43,17 +43,26 @@ Cài lần đầu: làm 1 lần, mất khoảng 10 phút.
 
 "Bất kỳ ai" chỉ có nghĩa là web gửi tới được mà không cần đăng nhập Google. Không có mã bí mật thì đoạn code từ chối, và link này cũng không cho ai đọc dữ liệu. Dù vậy vẫn nên giữ kín link và mã bí mật.
 
-## 4. Thêm biến trên Vercel
+## 4. Nối web với Sheet
 
-Vào Vercel → project → **Settings → Environment Variables**, thêm:
+Cách dễ nhất, làm ngay trên web:
+
+1. Đăng nhập trang chuyên viên `/chuyen-vien`.
+2. Mở mục **Nối Excel online** (dưới nút "Lưu vào Excel online").
+3. Dán **URL ứng dụng web** (bước 3, kết thúc bằng `/exec`) vào ô đầu, **mã bí mật** (bước 2) vào ô thứ hai. Ô cuối dán link Google Sheet nếu muốn có nút "Mở Excel online".
+4. Bấm **Lưu và kiểm tra kết nối**. Thấy "Đã nối được với Excel online" là xong. Không thì web báo lỗi gì và cách sửa.
+
+Mã bí mật được cất trong database của web, không hiện lại trên trang, không nằm trên GitHub. Không gửi mã này qua nhóm chat.
+
+Cách khác (không bắt buộc): đặt biến trên Vercel (Settings → Environment Variables, tick All Environments, rồi Redeploy). Có biến trên Vercel thì web dùng biến đó thay cho mục trên trang chuyên viên.
 
 | Tên biến | Giá trị |
 | --- | --- |
 | `SHEET_WEBHOOK_URL` | URL `/exec` ở bước 3 |
 | `SHEET_WEBHOOK_SECRET` | chuỗi bí mật ở bước 2, y chang |
-| `SHEET_LINK` | (không bắt buộc) link Google Sheet, để trang chuyên viên có nút "Mở Excel online" |
+| `SHEET_LINK` | (không bắt buộc) link Google Sheet |
 
-Thêm xong vào tab **Deployments**, bấm **Redeploy** bản mới nhất.
+Kiểm tra nhanh lúc nào cũng được: mở `/api/kiem-tra-sheet` trên web, thấy `"noiDuoc":true` là đã nối.
 
 ## 5. Lưu các phiếu đã có
 
@@ -81,11 +90,11 @@ Vào trang chuyên viên `/chuyen-vien`, ngay dưới nút "Lưu vào Excel onli
 
 | Trang chuyên viên báo | Sửa thế nào |
 | --- | --- |
-| chưa có biến … | Thêm biến còn thiếu trên Vercel (bước 4), rồi Redeploy |
+| chưa nối với web | Làm bước 4: dán link và mã bí mật ở mục "Nối Excel online" |
 | đang chạy code cũ | Làm mục "Cập nhật lên bản chia theo chủ đề" ở dưới, nhớ bước tạo **Phiên bản mới** |
-| chuỗi bí mật không khớp | Dòng `const SECRET` trong Apps Script phải giống y chang `SHEET_WEBHOOK_SECRET` trên Vercel |
+| mã bí mật không khớp | Dòng `const SECRET` trong Apps Script phải giống y chang mã đã dán ở mục "Nối Excel online" |
 | Google bắt đăng nhập | Bản triển khai phải để Người có quyền truy cập: **Bất kỳ ai** (Anyone) |
-| link chưa đúng | `SHEET_WEBHOOK_URL` phải là link Ứng dụng web kết thúc bằng `/exec`, không phải link Google Sheet |
+| link chưa đúng | Phải là link Ứng dụng web kết thúc bằng `/exec`, không phải link Google Sheet |
 | chưa chạy code đã dán | Dán code xong phải tạo **Phiên bản mới** trong Quản lý các bản triển khai |
 
 Sửa xong bấm "Lưu vào Excel online" để thử lại. Phiếu luôn nằm an toàn trong database, lưu lại lúc nào cũng đủ.
@@ -95,11 +104,11 @@ Sửa xong bấm "Lưu vào Excel online" để thử lại. Phiếu luôn nằm
 - Sheet chỉ là bản chép: sửa tay trong các trang web tạo ra sẽ bị ghi đè khi bấm "Lưu vào Excel online". Muốn ghi chú hay làm biểu đồ thì tạo trang tính riêng (đặt tên khác) rồi lấy số từ các trang kia.
 - Trang Liên lạc có thông tin nhận ra học sinh, kèm dấu hiệu nguy cơ. Chỉ chuyên viên và cô xem, không tải về máy dùng chung, không gửi vào nhóm chat.
 - Chuyên viên xóa phiếu trên web thì phiếu đó cũng bị xóa khỏi mọi trang trong Sheet.
-- Muốn tắt: xóa biến `SHEET_WEBHOOK_URL` trên Vercel rồi Redeploy.
+- Muốn tắt: bấm **Ngắt kết nối** ở mục "Nối Excel online" (nếu dùng biến Vercel thì xóa biến rồi Redeploy).
 
 ## Cập nhật lên bản chia theo chủ đề
 
-Dành cho nhóm đã cài bản cũ. Link và biến trên Vercel giữ nguyên, chỉ thay code:
+Dành cho nhóm đã cài bản cũ. Link giữ nguyên, chỉ thay code:
 
 1. Mở Google Sheet → **Tiện ích mở rộng → Apps Script** (Extensions → Apps Script).
 2. Tìm dòng `const SECRET = "...";` và **chép lại chuỗi bí mật** trong ngoặc kép (chuỗi nhóm đã đặt lúc trước).
@@ -109,4 +118,4 @@ Dành cho nhóm đã cài bản cũ. Link và biến trên Vercel giữ nguyên,
 6. Mở lại link `/exec` trên trình duyệt, thấy chữ "(bản 2)" là đúng bản mới.
 7. Vào trang chuyên viên, bấm **Lưu vào Excel online**. Các trang cũ được ghi lại theo mẫu mới, 10 trang chủ đề và trang An toàn tự được tạo.
 
-Nếu lỡ bấm "Tùy chọn triển khai mới" (New deployment) thì Google tạo link mới: phải dán link mới vào `SHEET_WEBHOOK_URL` trên Vercel rồi Redeploy.
+Nếu lỡ bấm "Tùy chọn triển khai mới" (New deployment) thì Google tạo link mới: phải dán link mới vào mục "Nối Excel online" ở trang chuyên viên.

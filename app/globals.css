@@ -5092,6 +5092,77 @@ body:has(.call) .chat-launcher {
   }
 }
 
+/* trang CV: mục Nối Excel online */
+#excel-online {
+  scroll-margin-top: 96px; /* chừa chỗ cho thanh tiêu đề dính trên đầu */
+}
+.sheet-connect {
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.sheet-connect summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.sheet-connect summary::-webkit-details-marker {
+  display: none;
+}
+.sheet-connect summary svg {
+  flex-shrink: 0;
+}
+.sheet-connect-msg {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+.sheet-connect-msg.is-ok {
+  background: var(--mint-bg);
+}
+.sheet-connect-msg.is-error {
+  background: var(--coral-bg);
+}
+.sheet-connect-form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+.sheet-connect-form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.sheet-connect-form label span {
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.sheet-connect-form input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  background: #fff;
+}
+.sheet-connect-form small {
+  color: var(--muted);
+}
+.sheet-connect-form p {
+  margin: 0;
+}
+.sheet-connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 /* trang CV: thanh lọc phiếu */
 .staff-filterbar {
   display: flex;

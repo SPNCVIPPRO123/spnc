@@ -7,17 +7,73 @@ import { checkWebhookUrl, classifyHtml, type SheetResult } from "@/lib/sheetMess
 import { SHEET_FORMAT, sheetQuestions, sheetRow, sheetTabs } from "@/lib/sheetRows";
 
 // lưu phiếu sang Excel online (Google Sheets) qua Apps Script (code + cách cài ở google-sheets/)
-// cần 2 biến trên Vercel: SHEET_WEBHOOK_URL (link Web app) và SHEET_WEBHOOK_SECRET (trùng SECRET trong script)
-// chưa có 2 biến thì bỏ qua, web vẫn chạy bình thường. DB Neon vẫn là bản chính, Sheets chỉ là bản chép
+// cần link Web app (/exec) + mã bí mật (trùng SECRET trong script). 2 chỗ đặt được:
+//   - CV dán ở mục "Nối Excel online" trên trang /chuyen-vien (lưu trong DB, bảng app_settings)
+//   - hoặc biến SHEET_WEBHOOK_URL, SHEET_WEBHOOK_SECRET trên Vercel (có thì ưu tiên)
+// chưa nối thì bỏ qua, web vẫn chạy bình thường. DB Neon vẫn là bản chính, Sheets chỉ là bản chép
 
-export const sheetEnabled = () => !!(process.env.SHEET_WEBHOOK_URL?.trim() && process.env.SHEET_WEBHOOK_SECRET?.trim());
+export type SheetConfig = { url: string; secret: string; link?: string; source: "vercel" | "web" };
+
+const SETTING_KEYS = ["sheet_webhook_url", "sheet_webhook_secret", "sheet_link"];
+
+export async function sheetConfig(): Promise<SheetConfig | null> {
+  const url = process.env.SHEET_WEBHOOK_URL?.trim();
+  const secret = process.env.SHEET_WEBHOOK_SECRET?.trim();
+  const envLink = process.env.SHEET_LINK?.trim() || undefined;
+  if (url && secret) return { url, secret, link: envLink, source: "vercel" };
+  if (!sql) return null;
+  try {
+    await ensureSchema();
+    const rows = (await sql`SELECT key, value FROM app_settings WHERE key = ANY(${SETTING_KEYS})`) as {
+      key: string;
+      value: string;
+    }[];
+    const m = Object.fromEntries(rows.map((r) => [r.key, r.value]));
+    if (!m.sheet_webhook_url || !m.sheet_webhook_secret) return null;
+    return { url: m.sheet_webhook_url, secret: m.sheet_webhook_secret, link: envLink ?? m.sheet_link, source: "web" };
+  } catch (err) {
+    console.error("[sheet] Không đọc được cài đặt:", err);
+    return null;
+  }
+}
+
+export const sheetEnabled = async () => (await sheetConfig()) !== null;
+
+// CV lưu link + mã ở trang /chuyen-vien. secret = null thì giữ mã cũ
+export async function saveSheetSettings(url: string, secret: string | null, link: string | null): Promise<void> {
+  if (!sql) throw new Error("Chưa có DATABASE_URL");
+  await ensureSchema();
+  const put = (key: string, value: string) => sql!`
+    INSERT INTO app_settings (key, value, updated_at) VALUES (${key}, ${value}, now())
+    ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`;
+  await put("sheet_webhook_url", url);
+  if (secret) await put("sheet_webhook_secret", secret);
+  if (link) await put("sheet_link", link);
+  else await sql`DELETE FROM app_settings WHERE key = 'sheet_link'`;
+}
+
+export async function clearSheetSettings(): Promise<void> {
+  if (!sql) return;
+  await ensureSchema();
+  await sql`DELETE FROM app_settings WHERE key = ANY(${SETTING_KEYS})`;
+  await sql`DELETE FROM sheet_sync_status`;
+}
+
+export async function hasSavedSecret(): Promise<boolean> {
+  if (!sql) return false;
+  try {
+    await ensureSchema();
+    const rows = (await sql`SELECT 1 FROM app_settings WHERE key = 'sheet_webhook_secret'`) as unknown[];
+    return rows.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 export type { SheetCode, SheetResult } from "@/lib/sheetMessages";
 
-async function post(body: Record<string, unknown>, timeoutMs: number): Promise<SheetResult> {
-  const url = process.env.SHEET_WEBHOOK_URL?.trim();
-  const secret = process.env.SHEET_WEBHOOK_SECRET?.trim();
-  if (!url || !secret) return { ok: false, code: "chua-cai" };
+async function post(cfg: SheetConfig, body: Record<string, unknown>, timeoutMs: number): Promise<SheetResult> {
+  const { url, secret } = cfg;
   const badUrl = checkWebhookUrl(url);
   if (badUrl) return badUrl;
   try {
@@ -113,48 +169,56 @@ async function loadRows(id?: string): Promise<SubmissionRow[]> {
 
 // chép 1 phiếu (mới gửi, sửa, thêm/xóa liên lạc, đổi trạng thái). Phiếu ko còn trong DB thì xóa khỏi Sheets
 export async function syncSubmission(id: string): Promise<SheetResult> {
-  if (!sheetEnabled()) return { ok: false, code: "chua-cai" };
+  const cfg = await sheetConfig();
+  if (!cfg) return { ok: false, code: "chua-cai" };
   const [row] = await loadRows(id);
-  if (!row) return record("tu-dong", await post({ action: "delete", ids: [id] }, 30_000));
-  const res = await post({ action: "upsert", rows: [sheetRow(row)] }, 30_000);
+  if (!row) return record("tu-dong", await post(cfg, { action: "delete", ids: [id] }, 30_000));
+  const res = await post(cfg, { action: "upsert", rows: [sheetRow(row)] }, 30_000);
   // trang tính còn mẫu cũ (vừa cập nhật code, đổi câu hỏi…) -> ghi lại toàn bộ cho khớp
-  if (res.code === "can-luu-lai") return record("tu-dong", await fullSync());
+  if (res.code === "can-luu-lai") return record("tu-dong", await fullSync(cfg));
   return record("tu-dong", res);
 }
 
 export async function removeFromSheet(id: string): Promise<SheetResult> {
-  if (!sheetEnabled()) return { ok: false, code: "chua-cai" };
-  return record("tu-dong", await post({ action: "delete", ids: [id] }, 30_000));
+  const cfg = await sheetConfig();
+  if (!cfg) return { ok: false, code: "chua-cai" };
+  return record("tu-dong", await post(cfg, { action: "delete", ids: [id] }, 30_000));
 }
+
+const quiet = (p: Promise<unknown>) =>
+  p.then(
+    () => undefined,
+    (err) => console.error("[sheet] Lỗi khi lưu tự động:", err),
+  );
 
 // chạy sau khi đã trả kết quả cho HS, Sheets chậm hay lỗi cũng ko làm HS phải chờ
 export function syncLater(id: string) {
-  if (!sheetEnabled()) return;
-  after(() => syncSubmission(id).then(() => undefined));
+  after(() => quiet(syncSubmission(id)));
 }
 
 export function removeLater(id: string) {
-  if (!sheetEnabled()) return;
-  after(() => removeFromSheet(id).then(() => undefined));
+  after(() => quiet(removeFromSheet(id)));
 }
 
 // nút "Lưu vào Excel online": xóa các trang rồi ghi lại hết từ DB (tối đa 5000 phiếu mới nhất)
 // phiếu khẩn cấp, có nguy cơ lên đầu giống file Excel
-async function fullSync(): Promise<SheetResult> {
+async function fullSync(cfg: SheetConfig): Promise<SheetResult> {
   const rows = sortByLevel(await loadRows());
-  return post({ action: "full", rows: rows.map(sheetRow), questions: sheetQuestions() }, 55_000);
+  return post(cfg, { action: "full", rows: rows.map(sheetRow), questions: sheetQuestions() }, 55_000);
 }
 
 export async function syncAll(): Promise<SheetResult> {
-  if (!sheetEnabled()) return { ok: false, code: "chua-cai" };
-  return record("nut", await fullSync());
+  const cfg = await sheetConfig();
+  if (!cfg) return { ok: false, code: "chua-cai" };
+  return record("nut", await fullSync(cfg));
 }
 
 // chỉ gõ cửa Apps Script xem nối được chưa: ko ghi gì vào Sheet, ko gửi phiếu nào
 // Code.gs cũ chưa có "ping" thì trả "Không rõ việc cần làm" kèm v=2: vậy là đã qua mã bí mật, coi như nối được
 export async function pingSheet(): Promise<SheetResult> {
-  if (!sheetEnabled()) return { ok: false, code: "chua-cai" };
-  const res = await post({ action: "ping" }, 15_000);
+  const cfg = await sheetConfig();
+  if (!cfg) return { ok: false, code: "chua-cai" };
+  const res = await post(cfg, { action: "ping" }, 15_000);
   if (res.code === "loi" && res.error === "Không rõ việc cần làm") return { ok: true, code: "ok", count: 0 };
   return res;
 }

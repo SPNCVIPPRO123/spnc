@@ -3,7 +3,7 @@
 
 export type SheetCode =
   | "ok"
-  | "chua-cai" // thiếu biến trên Vercel
+  | "chua-cai" // chưa có link + mã bí mật (trang CV hoặc biến Vercel)
   | "sai-link" // SHEET_WEBHOOK_URL ko phải link /exec của Apps Script
   | "chua-mo" // Web app chưa mở cho "Bất kỳ ai" -> Google bắt đăng nhập
   | "chua-trien-khai" // bản triển khai ko có doPost (dán code xong chưa tạo phiên bản mới)
@@ -44,16 +44,16 @@ const DEPLOY_NEW_VERSION =
 export const SHEET_MESSAGES: Record<SheetCode, string> = {
   ok: "Đã lưu {n} phiếu vào Excel online.",
   "chua-cai":
-    "Excel online chưa nối với web: trên Vercel chưa có biến {missing}. Thêm ở Settings → Environment Variables (tick cả Production), rồi vào Deployments bấm Redeploy.",
+    "Excel online chưa nối với web. Ở trang chuyên viên, mở mục “Nối Excel online”, dán link Ứng dụng web (kết thúc bằng /exec) và mã bí mật rồi bấm Lưu.",
   "sai-link":
-    "Link trong biến SHEET_WEBHOOK_URL trên Vercel chưa đúng ({detail}). Phải là link Ứng dụng web của Apps Script, dạng https://script.google.com/macros/s/…/exec. Lấy ở Apps Script: Triển khai → Quản lý các bản triển khai → copy URL ứng dụng web. Sửa trên Vercel xong nhớ Redeploy.",
+    "Link Excel online chưa đúng ({detail}). Phải là link Ứng dụng web của Apps Script, dạng https://script.google.com/macros/s/…/exec. Lấy ở Apps Script: Triển khai → Quản lý các bản triển khai → copy URL ứng dụng web.",
   "chua-mo":
     "Google bắt đăng nhập nên web không gửi vào được. Trong Apps Script: Triển khai → Quản lý các bản triển khai → bấm cây bút → mục Người có quyền truy cập chọn Bất kỳ ai (Anyone) → Triển khai. Nếu không có mục Bất kỳ ai (tài khoản của trường thường bị khóa mục này) thì tạo Sheet bằng Gmail cá nhân.",
   "chua-trien-khai": `Apps Script chưa chạy code đã dán. Vào ${DEPLOY_NEW_VERSION}.`,
   "ban-cu": `Excel online vẫn đang chạy code cũ. Dán file Code.gs mới vào Apps Script (giữ chuỗi bí mật cũ), bấm lưu, rồi ${DEPLOY_NEW_VERSION}. Mở link /exec thấy chữ “(bản 2)” là đúng.`,
-  "sai-ma": `Chuỗi bí mật không khớp: chuỗi trong dòng const SECRET của Apps Script phải giống y chang biến SHEET_WEBHOOK_SECRET trên Vercel (không thừa dấu cách, không để nguyên DOI-THANH-MA-BI-MAT-CUA-NHOM). Sửa trong Apps Script thì phải ${DEPLOY_NEW_VERSION}; sửa trên Vercel thì phải Redeploy.`,
+  "sai-ma": `Mã bí mật không khớp: chuỗi trong dòng const SECRET của Apps Script phải giống y chang mã đã dán ở mục “Nối Excel online” (không thừa dấu cách, không để nguyên DOI-THANH-MA-BI-MAT-CUA-NHOM). Sửa trong Apps Script thì phải ${DEPLOY_NEW_VERSION}.`,
   cham: "Nhiều phiếu nên Google ghi hơi lâu. Đợi 1–2 phút rồi mở Excel online xem, chưa đủ thì bấm lại.",
-  "mat-ket-noi": "Chưa gửi được tới Google. Thử lại sau ít phút, vẫn lỗi thì xem lại link SHEET_WEBHOOK_URL trên Vercel.",
+  "mat-ket-noi": "Chưa gửi được tới Google. Thử lại sau ít phút, vẫn lỗi thì xem lại link ở mục “Nối Excel online”.",
   "can-luu-lai": "Trang tính khác mẫu, bấm “Lưu vào Excel online” để ghi lại toàn bộ.",
   loi: "Google báo lỗi khi ghi ({detail}). Thử lại sau ít phút.",
 };

@@ -5,7 +5,15 @@ import { clearStaffCookie, isStaff } from "@/lib/staffAuth";
 import { deleteSubmission, updateStatus, type Status } from "@/lib/staffData";
 import { STAFF_NOTE_MAX, type AppointmentStatus } from "@/lib/booking";
 import { openCallNow, setAppointmentStatus } from "@/lib/bookingData";
-import { removeLater, syncLater } from "@/lib/sheetSync";
+import { checkWebhookUrl } from "@/lib/sheetMessages";
+import {
+  clearSheetSettings,
+  hasSavedSecret,
+  pingSheet,
+  removeLater,
+  saveSheetSettings,
+  syncLater,
+} from "@/lib/sheetSync";
 
 export async function logout() {
   await clearStaffCookie();
@@ -47,4 +55,29 @@ export async function openCallNowAction(form: FormData) {
   const id = String(form.get("id") ?? "");
   await openCallNow(id);
   redirect(`/goi-video/${encodeURIComponent(id)}?vai=cv`);
+}
+
+// mục "Nối Excel online": CV dán link Web app + mã bí mật, lưu vào DB rồi gõ cửa thử luôn
+const SHEET_DEFAULT_SECRET = "DOI-THANH-MA-BI-MAT-CUA-NHOM";
+
+export async function connectSheet(form: FormData) {
+  if (!(await isStaff())) redirect("/chuyen-vien");
+  const back = (code: string) => redirect(`/chuyen-vien?noi=${code}#excel-online`);
+
+  if (form.get("ngat") === "1") {
+    await clearSheetSettings();
+    back("da-ngat");
+  }
+  const url = String(form.get("url") ?? "").trim();
+  const secret = String(form.get("secret") ?? "").trim();
+  const link = String(form.get("link") ?? "").trim();
+  if (checkWebhookUrl(url)) back(url.includes("docs.google.com") ? "link-sheet" : "sai-link");
+  if (secret === SHEET_DEFAULT_SECRET) back("ma-mau");
+  if (!secret && !(await hasSavedSecret())) back("thieu-ma");
+  if (secret.length > 200 || url.length > 300) back("qua-dai");
+  const sheetLink = /^https:\/\/docs\.google\.com\/spreadsheets\//.test(link) && link.length <= 300 ? link : null;
+
+  await saveSheetSettings(url, secret || null, sheetLink);
+  const res = await pingSheet();
+  back(res.code);
 }
