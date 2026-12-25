@@ -5,12 +5,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// nút "Chép lại toàn bộ" ở trang CV: ghi lại cả 2 trang Google Sheets từ DB
+// nút "Lưu vào Excel online" ở trang CV: ghi lại toàn bộ phiếu sang Google Sheets từ DB
+// xong quay về trang CV, ?sheet=<code> để hiện lời nhắn (xem SheetNotice ở app/chuyen-vien/page.tsx)
 export async function POST(req: Request) {
-  const back = new URL("/chuyen-vien", req.url);
   if (!(await isStaff())) return Response.redirect(new URL("/dang-nhap?vai=chuyen-vien", req.url), 303);
   const res = await syncAll();
-  back.searchParams.set("sheet", res.ok ? "ok" : "loi");
+  const back = new URL("/chuyen-vien", req.url);
+  back.searchParams.set("sheet", res.code);
   if (res.ok) back.searchParams.set("n", String(res.count ?? 0));
   return Response.redirect(back, 303);
 }

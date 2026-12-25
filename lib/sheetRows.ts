@@ -1,82 +1,80 @@
 import type { SubmissionRow } from "@/lib/staffData";
-import { EXPORT_HEADER, exportRow } from "@/lib/exportRows";
-import { GAME_FILTER, PILLARS, SAFETY, answerLabel, isPillarForm, type PillarAnswers } from "@/lib/pillars";
+import { EXPORT_HEADER } from "@/lib/exportRows";
+import {
+  QUESTION_WIDTHS,
+  SAFETY_SPEC,
+  pillarCells,
+  pillarSpec,
+  questionTable,
+  safetyCells,
+  summaryCells,
+  withLevel,
+  type Row,
+} from "@/lib/exportWorkbook";
+import { PILLARS } from "@/lib/pillars";
+import type { XCell } from "@/lib/xlsx";
 
-// dựng dữ liệu gửi sang Google Sheets (lib/sheetSync.ts lo phần gửi)
-// trang "Ẩn danh": phiếu ko để lại liên lạc · trang "Liên lạc": phiếu có để lại liên lạc
-// cột đầu giống file Excel, sau đó là từng câu trả lời (A1, A2, …) để nhóm phân tích
-// trang "Câu hỏi" ghi mã câu -> nội dung câu hỏi để tra
+// dựng dữ liệu gửi sang Excel online (Google Sheets), lib/sheetSync.ts lo phần gửi
+// các trang giống file Excel tải về, chỉ khác: trang Tổng hợp tách làm 2
+//   "Ẩn danh"  : phiếu ko để lại liên lạc (ko có cột liên lạc, biệt danh)
+//   "Liên lạc" : phiếu có để lại liên lạc
+// rồi 10 trang trụ cột, trang "An toàn", trang "Câu hỏi"
+// Apps Script (google-sheets/Code.gs) ko biết gì về phiếu, chỉ ghi đúng trang + cột web gửi sang
+
+export const SHEET_FORMAT = 2; // Apps Script phải trả về đúng số này, ko thì là bản cũ
 
 export const TABS = { anon: "Ẩn danh", contact: "Liên lạc", questions: "Câu hỏi" } as const;
 
 const CONTACT_ONLY = new Set(["Liên lạc học sinh để lại", "Để lại ở đâu", "Biệt danh", "Để lại liên lạc lúc"]);
 const ANON_KEEP = EXPORT_HEADER.flatMap((h, i) => (CONTACT_ONLY.has(h) ? [] : [i]));
 
-// thứ tự câu giống lúc làm phiếu: câu lọc game HG nằm sau H6
-const ITEMS = [
-  ...PILLARS.flatMap((p) => {
-    const list = p.items.map((it) => ({ id: it.id, pillar: p, item: it as { text: string; reverse?: boolean; thptOnly?: boolean; key?: string } }));
-    if (p.key === "H") list.splice(6, 0, { id: GAME_FILTER.id, pillar: p, item: { text: GAME_FILTER.text } });
-    return list;
-  }),
-  ...SAFETY.items.map((it) => ({ id: it.id, pillar: null, item: it as { text: string; reverse?: boolean; thptOnly?: boolean; key?: string } })),
-];
-export const ITEM_IDS = ITEMS.map((x) => x.id);
-
-export type Cell = string | number;
-export type SheetRow = { id: string; tab: string; level: string; values: Cell[] };
-
-export function sheetHeaders(): Record<string, string[]> {
-  return {
-    [TABS.anon]: [...ANON_KEEP.map((i) => EXPORT_HEADER[i]), ...ITEM_IDS],
-    [TABS.contact]: [...EXPORT_HEADER, ...ITEM_IDS],
-  };
-}
-
-// số cột tóm tắt đầu mỗi trang, mấy cột này để dạng chữ (giữ số 0 đầu số điện thoại)
-export const TEXT_COLS = { [TABS.anon]: ANON_KEEP.length, [TABS.contact]: EXPORT_HEADER.length };
+// ô gửi sang Apps Script: chữ, số, hoặc chữ có tô màu
+export type SheetCell = string | number | { t: string; c: string };
+export type SheetTab = { name: string; header: string[]; textCols: number; freezeCols: number; widths?: number[] };
+export type SheetRow = { id: string; cells: Record<string, SheetCell[]> };
 
 // ô HS tự gõ (liên lạc) mà bắt đầu bằng = + - @ thì Sheets tưởng là công thức -> thêm dấu cách phía trước
-const safeCell = (v: string) => (/^[=+\-@]/.test(v) ? ` ${v}` : v);
+const safeText = (v: string) => (/^[=+\-@]/.test(v) ? ` ${v}` : v);
 
-// thang 1–5 giữ dạng số cho dễ tính, mấy câu còn lại ghi chữ
-function rawValue(id: string, v: PillarAnswers[string] | undefined): Cell {
-  if (v === undefined) return "";
-  if (typeof v === "number") return v;
-  return answerLabel(id, v);
-}
-
-export function sheetRow(r: SubmissionRow): SheetRow {
-  const full = exportRow(r).map(safeCell);
-  const hasContact = !!r.contact;
-  const a = r.answers as PillarAnswers;
-  const items = ITEM_IDS.map((id) => (isPillarForm(a) ? rawValue(id, a[id]) : ""));
-  return {
-    id: r.id,
-    tab: hasContact ? TABS.contact : TABS.anon,
-    level: full[0],
-    values: [...(hasContact ? full : ANON_KEEP.map((i) => full[i])), ...items],
-  };
-}
-
-export function sheetQuestions(): string[][] {
-  const rows = ITEMS.map(({ id, pillar, item }) => {
-    const text = pillar?.prefix ? `${pillar.prefix.replace("…", "")} ${item.text}` : item.text;
-    const scale = id.startsWith("AT")
-      ? "Có / Không / Em không muốn trả lời"
-      : id === GAME_FILTER.id
-        ? "Có / Không"
-        : pillar?.kind === "truefalse"
-          ? "Đúng / Sai / Em chưa chắc"
-          : "1 Không bao giờ … 5 Luôn luôn";
-    const notes = [
-      item.reverse && "câu đảo (tính 6 − điểm)",
-      item.thptOnly && "chỉ THPT",
-      item.key && `đáp án: ${item.key === "d" ? "Đúng" : "Sai"}`,
-      id === GAME_FILTER.id && "chọn Không thì bỏ qua H7–H10",
-      id === "AT5" && "chỉ hỏi khi AT1–AT4 có câu trả lời Có",
-    ].filter(Boolean);
-    return [id, pillar?.name ?? SAFETY.name, text, scale, notes.join("; ")];
+function toSheet(cells: XCell[]): SheetCell[] {
+  return cells.map((v) => {
+    if (v === null || v === undefined) return "";
+    if (typeof v === "number") return Number.isFinite(v) ? v : "";
+    if (typeof v === "object") return { t: safeText(v.text), c: v.tone };
+    return safeText(v);
   });
-  return [["Mã câu", "Chủ đề", "Câu hỏi", "Cách trả lời", "Ghi chú"], ...rows];
+}
+
+export function sheetTabs(): SheetTab[] {
+  return [
+    { name: TABS.anon, header: ANON_KEEP.map((i) => EXPORT_HEADER[i]), textCols: ANON_KEEP.length, freezeCols: 0 },
+    { name: TABS.contact, header: EXPORT_HEADER, textCols: EXPORT_HEADER.length, freezeCols: 0 },
+    ...[...PILLARS.map(pillarSpec), SAFETY_SPEC].map((s) => ({
+      name: s.name,
+      header: s.header,
+      textCols: 4, // Mã phiếu, Gửi lúc, Cấp, Mức độ chung
+      freezeCols: 1,
+      widths: s.widths,
+    })),
+  ];
+}
+
+// 1 phiếu -> các trang nó cần nằm (trang ko có tên trong cells thì Apps Script xóa phiếu này khỏi trang đó)
+export function sheetRow(raw: SubmissionRow): SheetRow {
+  const r: Row = withLevel(raw);
+  const summary = summaryCells(r);
+  const cells: Record<string, SheetCell[]> = {};
+  if (r.contact) cells[TABS.contact] = toSheet(summary);
+  else cells[TABS.anon] = toSheet(ANON_KEEP.map((i) => summary[i]));
+  for (const p of PILLARS) {
+    const c = pillarCells(p, r);
+    if (c) cells[pillarSpec(p).name] = toSheet(c);
+  }
+  const s = safetyCells(r);
+  if (s) cells[SAFETY_SPEC.name] = toSheet(s);
+  return { id: r.id, cells };
+}
+
+export function sheetQuestions(): { name: string; rows: string[][]; widths: number[] } {
+  return { name: TABS.questions, rows: questionTable(), widths: QUESTION_WIDTHS };
 }

@@ -1,14 +1,20 @@
-# Chép phiếu khảo sát sang Google Sheets
+# Lưu phiếu khảo sát vào Excel online (Google Sheets)
 
-Mỗi khi học sinh gửi phiếu, web tự chép một dòng sang Google Sheets:
+Web lưu phiếu sang Google Sheets, chia trang giống file Excel tải về:
 
 - Trang **Ẩn danh**: phiếu không để lại liên lạc (không có biệt danh, không có cách liên lạc).
 - Trang **Liên lạc**: phiếu có để lại liên lạc. Học sinh xóa liên lạc thì dòng tự chuyển về trang Ẩn danh.
-- Trang **Câu hỏi**: mã câu (A1, B9, AT1…) và nội dung câu hỏi, để tra khi đọc câu trả lời.
+- **10 trang chủ đề** (A. Nhận thức bản thân … K. Các mối quan hệ): mỗi câu hỏi một cột, rồi điểm, mức và điểm từng mặt. Trang nào chỉ có những phiếu đã làm chủ đề đó.
+- Trang **An toàn**: câu AT1–AT5, câu B9 và câu nào báo nguy cơ.
+- Trang **Câu hỏi**: mã câu (A1, B9, AT1…), nội dung câu, cách trả lời.
+
+Phiếu mới gửi thì tự lưu sang. Ở trang chuyên viên có nút **Lưu vào Excel online** để ghi lại toàn bộ phiếu.
 
 Bản chính vẫn nằm trong database Neon, Google Sheets chỉ là bản chép để nhóm và cô xem cho tiện.
 
-Làm 1 lần, mất khoảng 10 phút.
+**Đã cài bản cũ rồi (bản chỉ có trang Ẩn danh, Liên lạc)?** Xem mục "Cập nhật lên bản chia theo chủ đề" ở cuối file, không cần làm lại từ đầu.
+
+Cài lần đầu: làm 1 lần, mất khoảng 10 phút.
 
 ## 1. Tạo Google Sheet
 
@@ -33,7 +39,7 @@ Làm 1 lần, mất khoảng 10 phút.
 4. Bấm **Triển khai** (Deploy), rồi **Cấp quyền truy cập** (Authorize access) và chọn tài khoản Google.
 5. Nếu Google báo "ứng dụng chưa được xác minh": bấm **Nâng cao → Đi tới … (không an toàn) → Cho phép** (Advanced → Go to … (unsafe) → Allow). Đây là code của nhóm mình nên không sao.
 6. Copy **URL ứng dụng web** (Web app URL) (kết thúc bằng `/exec`).
-7. Thử: mở URL đó trên trình duyệt, thấy dòng "Bạn Đồng Hành: Apps Script đang chạy." là được.
+7. Thử: mở URL đó trên trình duyệt, thấy dòng "Bạn Đồng Hành: Apps Script đang chạy (bản 2)." là được.
 
 "Bất kỳ ai" chỉ có nghĩa là web gửi tới được mà không cần đăng nhập Google. Không có mã bí mật thì đoạn code từ chối, và link này cũng không cho ai đọc dữ liệu. Dù vậy vẫn nên giữ kín link và mã bí mật.
 
@@ -45,29 +51,47 @@ Vào Vercel → project → **Settings → Environment Variables**, thêm:
 | --- | --- |
 | `SHEET_WEBHOOK_URL` | URL `/exec` ở bước 3 |
 | `SHEET_WEBHOOK_SECRET` | chuỗi bí mật ở bước 2, y chang |
-| `SHEET_LINK` | (không bắt buộc) link Google Sheet, để trang chuyên viên có nút "Mở Google Sheets" |
+| `SHEET_LINK` | (không bắt buộc) link Google Sheet, để trang chuyên viên có nút "Mở Excel online" |
 
 Thêm xong vào tab **Deployments**, bấm **Redeploy** bản mới nhất.
 
-## 5. Chép các phiếu đã có
+## 5. Lưu các phiếu đã có
 
-Vào trang chuyên viên `/chuyen-vien`, bấm **Chép lại toàn bộ**. Web ghi lại cả 2 trang Ẩn danh, Liên lạc và trang Câu hỏi. Từ giờ phiếu mới tự vào, không cần bấm nữa.
+Vào trang chuyên viên `/chuyen-vien`, bấm **Lưu vào Excel online** (cạnh nút Xuất Excel). Web ghi lại tất cả phiếu vào các trang ở trên, phiếu khẩn cấp và có nguy cơ lên đầu. Nhiều phiếu thì đợi chừng nửa phút. Từ giờ phiếu mới tự vào, không cần bấm nữa.
 
-Bấm lại nút này khi:
+Nút này luôn lưu **tất cả** phiếu, không theo bộ lọc đang chọn ở trang chuyên viên.
+
+Bấm lại khi:
 - thấy Sheet thiếu phiếu (lúc Google lỗi thì phiếu vẫn lưu trong database, chỉ là chưa chép sang),
-- vừa sửa câu hỏi hoặc thêm cột trên web.
+- vừa sửa câu hỏi trên web (web cũng tự phát hiện và ghi lại toàn bộ ở phiếu kế tiếp).
+
+Bấm xong, trang chuyên viên hiện một dòng báo: lưu được bao nhiêu phiếu, hoặc lỗi gì và cách sửa.
 
 ## Đọc bảng thế nào
 
-- Các cột đầu giống file Excel: mức độ, điểm từng chủ đề, cảnh báo, trạng thái, mã phiếu.
-- Từ cột `A1` trở đi là câu trả lời từng câu. Thang tần suất ghi số 1–5 (1 Không bao giờ … 5 Luôn luôn), phần giới tính ghi Đúng / Sai / Em chưa chắc, phần an toàn ghi Có / Không. Ô trống là học sinh không làm chủ đề đó. Tra nội dung câu ở trang Câu hỏi.
-- Màu nền: đỏ nhạt là khẩn cấp, cam là có nguy cơ, vàng là cần liên hệ sớm.
-- Phiếu mới nằm trên cùng. Riêng lúc bấm "Chép lại toàn bộ" thì phiếu khẩn cấp và có nguy cơ được xếp lên đầu.
+- Trang Ẩn danh, Liên lạc: giống sheet Tổng hợp của file Excel (mức độ, điểm từng chủ đề, cảnh báo, trạng thái, mã phiếu).
+- Trang chủ đề: cột đầu là **Mã phiếu**. Muốn biết phiếu đó có để lại liên lạc không thì tìm mã phiếu ở trang Liên lạc (Ctrl + F).
+- Thang tần suất ghi số 1–5 (1 Không bao giờ … 5 Luôn luôn), phần giới tính ghi Đúng / Sai / Em chưa chắc, phần an toàn ghi Có / Không. Ô trống là câu học sinh không được hỏi (ví dụ G11–G15 với THCS). Tra nội dung câu ở trang Câu hỏi.
+- Màu nền: đỏ nhạt là khẩn cấp, cam là có nguy cơ, vàng là cần liên hệ sớm, xanh là bình thường.
+- Phiếu mới gửi nằm trên cùng. Riêng lúc bấm "Lưu vào Excel online" thì phiếu khẩn cấp và có nguy cơ được xếp lên đầu.
 
 ## Lưu ý
 
-- Sheet chỉ là bản chép: sửa tay trong 3 trang Ẩn danh, Liên lạc, Câu hỏi sẽ bị ghi đè khi bấm "Chép lại toàn bộ". Muốn ghi chú hay làm biểu đồ thì tạo trang tính riêng.
+- Sheet chỉ là bản chép: sửa tay trong các trang web tạo ra sẽ bị ghi đè khi bấm "Lưu vào Excel online". Muốn ghi chú hay làm biểu đồ thì tạo trang tính riêng (đặt tên khác) rồi lấy số từ các trang kia.
 - Trang Liên lạc có thông tin nhận ra học sinh, kèm dấu hiệu nguy cơ. Chỉ chuyên viên và cô xem, không tải về máy dùng chung, không gửi vào nhóm chat.
-- Chuyên viên xóa phiếu trên web thì dòng đó cũng bị xóa trong Sheet.
-- Sau này sửa code Apps Script: chọn **Triển khai → Quản lý các bản triển khai** (Manage deployments), bấm cây bút, ở mục "Phiên bản" chọn **Phiên bản mới** (New version), rồi Triển khai. Làm vậy thì URL giữ nguyên, không phải sửa trên Vercel.
+- Chuyên viên xóa phiếu trên web thì phiếu đó cũng bị xóa khỏi mọi trang trong Sheet.
 - Muốn tắt: xóa biến `SHEET_WEBHOOK_URL` trên Vercel rồi Redeploy.
+
+## Cập nhật lên bản chia theo chủ đề
+
+Dành cho nhóm đã cài bản cũ. Link và biến trên Vercel giữ nguyên, chỉ thay code:
+
+1. Mở Google Sheet → **Tiện ích mở rộng → Apps Script** (Extensions → Apps Script).
+2. Tìm dòng `const SECRET = "...";` và **chép lại chuỗi bí mật** trong ngoặc kép (chuỗi nhóm đã đặt lúc trước).
+3. Xóa hết code cũ, dán toàn bộ file `Code.gs` mới.
+4. Ở dòng `const SECRET = "DOI-THANH-MA-BI-MAT-CUA-NHOM";`, thay bằng chuỗi bí mật cũ vừa chép. Bấm lưu (Ctrl + S).
+5. Chọn **Triển khai → Quản lý các bản triển khai** (Deploy → Manage deployments), bấm cây bút, ở mục "Phiên bản" (Version) chọn **Phiên bản mới** (New version), rồi bấm **Triển khai** (Deploy).
+6. Mở lại link `/exec` trên trình duyệt, thấy chữ "(bản 2)" là đúng bản mới.
+7. Vào trang chuyên viên, bấm **Lưu vào Excel online**. Các trang cũ được ghi lại theo mẫu mới, 10 trang chủ đề và trang An toàn tự được tạo.
+
+Nếu lỡ bấm "Tùy chọn triển khai mới" (New deployment) thì Google tạo link mới: phải dán link mới vào `SHEET_WEBHOOK_URL` trên Vercel rồi Redeploy.

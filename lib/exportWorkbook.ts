@@ -14,10 +14,10 @@ import {
   riskOf,
   scorePillar,
   traitScores,
+  type Item,
   type Pillar,
   type PillarAnswers,
 } from "@/lib/pillars";
-import { sheetQuestions } from "@/lib/sheetRows";
 import type { Tone, XCell, XSheet } from "@/lib/xlsx";
 
 // file Excel của CV, tách theo từng phần của phiếu 10 trụ cột:
@@ -30,7 +30,7 @@ import type { Tone, XCell, XSheet } from "@/lib/xlsx";
 const LEVEL_TONE: Tone[] = ["red", "orange", "yellow", "green"];
 const BAND_TONE = { red: "red", warn: "yellow", ok: "green" } as const;
 
-type Row = SubmissionRow & { level: number };
+export type Row = SubmissionRow & { level: number };
 
 // thang 1–5 ghi số để tính được, mấy câu khác ghi chữ
 function answerCell(id: string, v: PillarAnswers[string] | undefined): XCell {
@@ -58,99 +58,131 @@ function pillarSheetName(p: Pillar): string {
   return full.length <= 31 ? full : `${p.key}. ${p.name.replace(" và ", ", ")}`.slice(0, 31);
 }
 
-function pillarSheet(p: Pillar, rows: Row[]): XSheet {
+export type TabSpec = Omit<XSheet, "rows">;
+
+export function pillarSpec(p: Pillar): TabSpec {
   const items = itemsOf(p);
   const facets = p.facets ?? [];
-  const isProfile = p.kind === "profile";
-  const isG = p.kind === "truefalse";
-  const tail = isProfile
-    ? facets.map((f) => `${f.name} (0–100)`)
-    : [
-        "Điểm (0–100, càng cao càng cần quan tâm)",
-        "Mức",
-        ...(isG ? ["Câu chưa đúng hoặc chưa chắc"] : facets.map((f) => `Mặt: ${f.name} (0–100)`)),
-      ];
-  const header = [...LEAD_HEADER, ...items.map((it) => `${it.id}. ${it.text}`), ...tail];
-  const widths = [...LEAD_WIDTHS, ...items.map(() => 20), ...tail.map(() => 18)];
-
-  const body = rows
-    .filter((r) => isPillarForm(r.answers) && chosenPillars(r.answers as PillarAnswers).includes(p.key))
-    .map((r): XCell[] => {
-      const a = r.answers as PillarAnswers;
-      // câu HS ko được hỏi (G11–G15 với THCS, câu game khi chọn ko chơi) thì để trống
-      const shown = new Set(requiredIds(p, a));
-      const answers = items.map((it) => (shown.has(it.id) ? answerCell(it.id, a[it.id]) : ""));
-      if (isProfile) {
-        const traits = traitScores(a) ?? [];
-        return [...lead(r), ...answers, ...facets.map((f) => traits.find((t) => t.id === f.id)?.score ?? "")];
-      }
-      const s = scorePillar(p, a);
-      const band: XCell = s ? { text: BAND_LABEL[s.band], tone: BAND_TONE[s.band] } : "";
-      const extra: XCell[] = isG
-        ? [
-            (gReview(a) ?? [])
-              .filter((g) => !g.correct)
-              .map((g) => g.item.id)
-              .join(", "),
-          ]
-        : facets.map((f) => s?.facets.find((x) => x.id === f.id)?.score ?? "");
-      return [...lead(r), ...answers, s?.score ?? "", band, ...extra];
-    });
-
-  return { name: pillarSheetName(p), header, rows: body, widths, headerHeight: 110, freezeCols: 1 };
-}
-
-function safetySheet(rows: Row[]): XSheet {
-  const header = [
-    ...LEAD_HEADER,
-    ...SAFETY.items.map((it) => `${it.id}. ${it.text}`),
-    "B9 (nếu có làm phần cảm xúc)",
-    "Câu báo nguy cơ",
-  ];
-  const body = rows
-    .filter((r) => isPillarForm(r.answers))
-    .map((r): XCell[] => {
-      const a = r.answers as PillarAnswers;
-      const risk = riskOf(a);
-      return [
-        ...lead(r),
-        ...SAFETY.items.map((it) => answerCell(it.id, a[it.id])),
-        chosenPillars(a).includes("B") ? answerCell("B9", a.B9) : "",
-        risk.ids.join(", "),
-      ];
-    });
+  const tail =
+    p.kind === "profile"
+      ? facets.map((f) => `${f.name} (0–100)`)
+      : [
+          "Điểm (0–100, càng cao càng cần quan tâm)",
+          "Mức",
+          ...(p.kind === "truefalse" ? ["Câu chưa đúng hoặc chưa chắc"] : facets.map((f) => `Mặt: ${f.name} (0–100)`)),
+        ];
   return {
-    name: "An toàn",
-    header,
-    rows: body,
-    widths: [...LEAD_WIDTHS, ...SAFETY.items.map(() => 22), 16, 18],
+    name: pillarSheetName(p),
+    header: [...LEAD_HEADER, ...items.map((it) => `${it.id}. ${it.text}`), ...tail],
+    widths: [...LEAD_WIDTHS, ...items.map(() => 20), ...tail.map(() => 18)],
     headerHeight: 110,
     freezeCols: 1,
   };
 }
 
-// thứ tự giống sheet Tổng hợp: khẩn cấp -> có nguy cơ -> cần liên hệ sớm -> bình thường, cùng mức thì mới nhất trước
-export function exportWorkbook(raw: SubmissionRow[]): XSheet[] {
-  const rows: Row[] = raw
-    .map((r) => ({ ...r, level: rowLevel(r) }))
-    .sort((a, b) => a.level - b.level || new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+// 1 dòng của sheet trụ cột, phiếu ko làm chủ đề này (hoặc phiếu mẫu cũ) thì null
+export function pillarCells(p: Pillar, r: Row): XCell[] | null {
+  if (!isPillarForm(r.answers)) return null;
+  const a = r.answers as PillarAnswers;
+  if (!chosenPillars(a).includes(p.key)) return null;
+  const facets = p.facets ?? [];
+  // câu HS ko được hỏi (G11–G15 với THCS, câu game khi chọn ko chơi) thì để trống
+  const shown = new Set(requiredIds(p, a));
+  const answers = itemsOf(p).map((it) => (shown.has(it.id) ? answerCell(it.id, a[it.id]) : ""));
+  if (p.kind === "profile") {
+    const traits = traitScores(a) ?? [];
+    return [...lead(r), ...answers, ...facets.map((f) => traits.find((t) => t.id === f.id)?.score ?? "")];
+  }
+  const s = scorePillar(p, a);
+  const band: XCell = s ? { text: BAND_LABEL[s.band], tone: BAND_TONE[s.band] } : "";
+  const extra: XCell[] =
+    p.kind === "truefalse"
+      ? [
+          (gReview(a) ?? [])
+            .filter((g) => !g.correct)
+            .map((g) => g.item.id)
+            .join(", "),
+        ]
+      : facets.map((f) => s?.facets.find((x) => x.id === f.id)?.score ?? "");
+  return [...lead(r), ...answers, s?.score ?? "", band, ...extra];
+}
 
-  const summary: XSheet = {
-    name: "Tổng hợp",
-    header: EXPORT_HEADER,
-    rows: rows.map((r) => {
-      const cells: XCell[] = exportRow(r);
-      cells[0] = levelCell(r.level);
-      return cells;
-    }),
-    widths: EXPORT_WIDTHS,
-    headerHeight: 32,
-  };
-  const questions = sheetQuestions();
+export const SAFETY_SPEC: TabSpec = {
+  name: "An toàn",
+  header: [...LEAD_HEADER, ...SAFETY.items.map((it) => `${it.id}. ${it.text}`), "B9 (nếu có làm phần cảm xúc)", "Câu báo nguy cơ"],
+  widths: [...LEAD_WIDTHS, ...SAFETY.items.map(() => 22), 16, 18],
+  headerHeight: 110,
+  freezeCols: 1,
+};
+
+export function safetyCells(r: Row): XCell[] | null {
+  if (!isPillarForm(r.answers)) return null;
+  const a = r.answers as PillarAnswers;
   return [
-    summary,
-    ...PILLARS.map((p) => pillarSheet(p, rows)),
-    safetySheet(rows),
-    { name: "Câu hỏi", header: questions[0], rows: questions.slice(1), widths: [10, 26, 70, 30, 34] },
+    ...lead(r),
+    ...SAFETY.items.map((it) => answerCell(it.id, a[it.id])),
+    chosenPillars(a).includes("B") ? answerCell("B9", a.B9) : "",
+    riskOf(a).ids.join(", "),
+  ];
+}
+
+// dòng sheet Tổng hợp: giống Excel cũ, ô mức độ có tô màu
+export function summaryCells(r: Row): XCell[] {
+  const cells: XCell[] = exportRow(r);
+  cells[0] = levelCell(r.level);
+  return cells;
+}
+
+export const withLevel = (r: SubmissionRow): Row => ({ ...r, level: rowLevel(r) });
+
+// khẩn cấp -> có nguy cơ -> cần liên hệ sớm -> bình thường, cùng mức thì mới nhất trước
+export function sortByLevel(raw: SubmissionRow[]): Row[] {
+  return raw
+    .map(withLevel)
+    .sort((a, b) => a.level - b.level || new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+}
+
+// trang "Câu hỏi": mã câu -> nội dung, cách trả lời, ghi chú
+export function questionTable(): string[][] {
+  const all = [
+    ...PILLARS.flatMap((p) => {
+      const items = p.items.map((it) => ({ id: it.id, pillar: p as Pillar | null, it: it as Partial<Item> & { text: string } }));
+      if (p.key === "H") items.splice(6, 0, { id: GAME_FILTER.id, pillar: p, it: { text: GAME_FILTER.text } });
+      return items;
+    }),
+    ...SAFETY.items.map((it) => ({ id: it.id, pillar: null as Pillar | null, it: it as Partial<Item> & { text: string } })),
+  ];
+  const rows = all.map(({ id, pillar, it }) => {
+    const text = pillar?.prefix ? `${pillar.prefix.replace("…", "")} ${it.text}` : it.text;
+    const scale = id.startsWith("AT")
+      ? "Có / Không / Em không muốn trả lời"
+      : id === GAME_FILTER.id
+        ? "Có / Không"
+        : pillar?.kind === "truefalse"
+          ? "Đúng / Sai / Em chưa chắc"
+          : "1 Không bao giờ … 5 Luôn luôn";
+    const notes = [
+      it.reverse && "câu đảo (tính 6 − điểm)",
+      it.thptOnly && "chỉ THPT",
+      it.key && `đáp án: ${it.key === "d" ? "Đúng" : "Sai"}`,
+      id === GAME_FILTER.id && "chọn Không thì bỏ qua H7–H10",
+      id === "AT5" && "chỉ hỏi khi AT1–AT4 có câu trả lời Có",
+    ].filter(Boolean);
+    return [id, pillar?.name ?? SAFETY.name, text, scale, notes.join("; ")];
+  });
+  return [["Mã câu", "Chủ đề", "Câu hỏi", "Cách trả lời", "Ghi chú"], ...rows];
+}
+
+export const QUESTION_WIDTHS = [10, 26, 70, 30, 34];
+
+export function exportWorkbook(raw: SubmissionRow[]): XSheet[] {
+  const rows = sortByLevel(raw);
+  const pick = (cells: (XCell[] | null)[]) => cells.filter((c): c is XCell[] => c !== null);
+  const questions = questionTable();
+  return [
+    { name: "Tổng hợp", header: EXPORT_HEADER, rows: rows.map(summaryCells), widths: EXPORT_WIDTHS, headerHeight: 32 },
+    ...PILLARS.map((p) => ({ ...pillarSpec(p), rows: pick(rows.map((r) => pillarCells(p, r))) })),
+    { ...SAFETY_SPEC, rows: pick(rows.map(safetyCells)) },
+    { name: "Câu hỏi", header: questions[0], rows: questions.slice(1), widths: QUESTION_WIDTHS },
   ];
 }

@@ -19,7 +19,7 @@ Mở http://localhost:3000
 - `GEMINI_API_KEY`: chatbot
 - `CLOUDFLARE_TURN_KEY_ID`, `CLOUDFLARE_TURN_API_TOKEN`: không bắt buộc, cho gọi video qua mạng trường
 - `ANTHROPIC_API_KEY`: không bắt buộc, có thì chatbot dùng Claude thay Gemini
-- `SHEET_WEBHOOK_URL`, `SHEET_WEBHOOK_SECRET`, `SHEET_LINK`: không bắt buộc, chép phiếu sang Google Sheets (cách cài ở `google-sheets/HUONG-DAN.md`)
+- `SHEET_WEBHOOK_URL`, `SHEET_WEBHOOK_SECRET`, `SHEET_LINK`: không bắt buộc, lưu phiếu sang Excel online (Google Sheets), mỗi chủ đề một trang (cách cài ở `google-sheets/HUONG-DAN.md`)
 
 Thêm/sửa biến xong nhớ Redeploy.
 

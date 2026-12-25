@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookHeart, CalendarDays, ExternalLink, FileSpreadsheet, LogOut, RefreshCw } from "lucide-react";
+import { BookHeart, CalendarDays, ExternalLink, FileSpreadsheet, LogOut } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
 import StaffFilterBar from "@/components/staff/StaffFilterBar";
+import SheetNotice from "@/components/staff/SheetNotice";
+import SheetSaveButton from "@/components/staff/SheetSaveButton";
 import SubmissionList from "@/components/staff/SubmissionList";
 import { hasDatabase } from "@/lib/db";
 import { LEVELS } from "@/lib/exportRows";
@@ -89,6 +91,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const today = todayVN();
   const sheet = typeof params.sheet === "string" ? params.sheet : undefined;
   const sheetCount = typeof params.n === "string" ? params.n : undefined;
+  const sheetLink = process.env.SHEET_LINK?.startsWith("https://docs.google.com/") ? process.env.SHEET_LINK : undefined;
 
   return (
     <>
@@ -167,14 +170,22 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
               <FileSpreadsheet size={16} aria-hidden="true" /> Chỉ phiếu có liên lạc
             </a>
           )}
+          <SheetSaveButton />
+          {sheetLink && (
+            <a className="btn btn-soft btn-sm" href={sheetLink} target="_blank" rel="noopener noreferrer">
+              <ExternalLink size={16} aria-hidden="true" /> Mở Excel online
+            </a>
+          )}
         </div>
       </div>
+      {sheet && <SheetNotice code={sheet} count={sheetCount} link={sheetLink} />}
       <p className="survey-muted small staff-export-note">
         File Excel có sheet Tổng hợp, mỗi chủ đề một sheet (mỗi câu hỏi một cột, kèm điểm và mức), sheet An toàn và sheet
-        Câu hỏi để tra mã câu. Sheet Tổng hợp có thông tin liên lạc của học sinh: chỉ lưu trên máy của chuyên viên, không
-        gửi qua nhóm chat, và xóa khi không cần nữa.
+        Câu hỏi để tra mã câu. “Lưu vào Excel online” ghi tất cả phiếu (không theo bộ lọc) sang Google Sheets cũng chia
+        như vậy; phiếu mới gửi thì tự lưu sang.
+        {sheetEnabled() ? "" : " Excel online chưa được nối với web."} Thông tin liên lạc của học sinh chỉ để chuyên viên
+        xem: không gửi file hay link qua nhóm chat, xóa file khi không cần nữa.
       </p>
-      {sheetEnabled() && <SheetBox result={sheet} count={sheetCount} />}
 
       {shown.length === 0 ? (
         <div className="survey-card survey-center">
@@ -211,33 +222,5 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         </div>
       )}
     </>
-  );
-}
-
-// Google Sheets: phiếu mới tự chép sang, nút này để chép lại toàn bộ (lần đầu cài, hoặc khi thấy thiếu)
-function SheetBox({ result, count }: { result?: string; count?: string }) {
-  const link = process.env.SHEET_LINK;
-  return (
-    <div className="staff-sheet">
-      <p>
-        <strong>Google Sheets:</strong> phiếu mới tự chép sang, trang “Ẩn danh” và trang “Liên lạc”.
-        {result === "ok" && <span className="staff-sheet-ok"> Đã chép lại {Number(count) || 0} phiếu.</span>}
-        {result === "loi" && (
-          <span className="staff-urgent-text"> Chưa chép được, xem lại link Apps Script và mã bí mật trên Vercel.</span>
-        )}
-      </p>
-      <div className="staff-head-actions">
-        {link?.startsWith("https://docs.google.com/") && (
-          <a className="btn btn-soft btn-sm" href={link} target="_blank" rel="noopener noreferrer">
-            <ExternalLink size={16} aria-hidden="true" /> Mở Google Sheets
-          </a>
-        )}
-        <form action="/chuyen-vien/dong-bo-sheet" method="post">
-          <button type="submit" className="btn btn-outline btn-sm">
-            <RefreshCw size={16} aria-hidden="true" /> Chép lại toàn bộ
-          </button>
-        </form>
-      </div>
-    </div>
   );
 }

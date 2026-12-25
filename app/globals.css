@@ -5064,9 +5064,26 @@ body:has(.call) .chat-launcher {
 .staff-sheet p {
   margin: 0;
 }
-.staff-sheet-ok {
-  color: #0a7a1c;
-  font-weight: 600;
+.staff-sheet.is-ok {
+  border-color: #b7e4c7;
+  background: var(--mint-bg);
+}
+.staff-sheet.is-error {
+  border-color: #f3c2bd;
+  background: var(--coral-bg);
+}
+.sheet-spin {
+  animation: sheet-spin 0.9s linear infinite;
+}
+@keyframes sheet-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-spin {
+    animation: none;
+  }
 }
 
 /* trang CV: thanh lọc phiếu */
