@@ -1,16 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
-import { Lock, MessageCircleHeart, Phone, RotateCcw, Send, X } from "lucide-react";
+import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { Lock, Minus, Phone, RotateCcw, Send } from "lucide-react";
+import ChatBubble from "@/components/ChatBubble";
 import { LogoMark } from "@/components/Logo";
 import { linkParts, splitBubbles, typingDelay } from "@/lib/chatBubbles";
+import { BUBBLE_KEY, PANEL_KEY, clampPanel, load, readSpot, readXY, save, type Side, type XY } from "@/lib/chatPosition";
 import { detectCrisis } from "@/lib/safety";
 import { siteConfig } from "@/lib/siteConfig";
 
 type Message = { role: "user" | "assistant"; content: string };
 
 const OPEN_CHAT_EVENT = "open-chat";
+const SEEN_KEY = "chat-seen"; // đã mở chat lần nào chưa (chưa thì bong bóng hiện lời mời)
+const PANEL_W = 400; // khớp với .chat-panel trong globals.css
+const WIDE = 640; // rộng hơn mới kéo được khung chat, điện thoại thì khung chat full màn hình
 
 const WELCOME: Message = {
   role: "assistant",
@@ -57,6 +62,14 @@ export default function ChatWidget() {
   // tin AI đang trả lời: hiện từng tin nhắn ngắn một, giữa các tin có dấu "đang gõ"
   const [revealAt, setRevealAt] = useState(-1); // vị trí tin đó trong messages
   const [shown, setShown] = useState(0); // đã hiện bao nhiêu tin nhắn ngắn
+  // bong bóng + kéo thả
+  const [side, setSide] = useState<Side>("right"); // bong bóng đang bám mép nào, khung chat mở cùng phía
+  const [unread, setUnread] = useState(0);
+  const [invite, setInvite] = useState(false);
+  const [panelPos, setPanelPos] = useState<XY | null>(null);
+  const [view, setView] = useState<{ w: number; h: number } | null>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const panelDrag = useRef<{ px: number; py: number; x: number; y: number } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -97,6 +110,76 @@ export default function ChatWidget() {
   useEffect(() => {
     if (open) inputRef.current?.focus();
   }, [open]);
+
+  // đọc vị trí đã lưu, theo dõi cỡ màn hình
+  useEffect(() => {
+    setSide(readSpot(load(BUBBLE_KEY))?.side ?? "right");
+    setPanelPos(readXY(load(PANEL_KEY)));
+    const measure = () => setView({ w: window.innerWidth, h: window.innerHeight });
+    measure();
+    window.addEventListener("resize", measure);
+    // chưa mở chat lần nào: bong bóng hiện lời mời một lúc rồi ẩn
+    // em chạm, cuộn hay gõ phím là ẩn liền cho khỏi che chỗ đang làm
+    if (!load(SEEN_KEY)) {
+      setInvite(true);
+      const hide = () => setInvite(false);
+      const t = setTimeout(hide, 8000);
+      const events = ["pointerdown", "keydown", "scroll"] as const;
+      for (const ev of events) window.addEventListener(ev, hide, { once: true, passive: true });
+      return () => {
+        clearTimeout(t);
+        for (const ev of events) window.removeEventListener(ev, hide);
+        window.removeEventListener("resize", measure);
+      };
+    }
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    setUnread(0);
+    setInvite(false);
+    save(SEEN_KEY, 1);
+  }, [open]);
+
+  // đang thu nhỏ mà AI trả lời xong -> bong bóng hiện số tin mới
+  const wasLoading = useRef(false);
+  useEffect(() => {
+    if (wasLoading.current && !loading && !open) {
+      const last = messages[messages.length - 1];
+      if (last?.role === "assistant") setUnread(splitBubbles(last.content, true).ready.length);
+    }
+    wasLoading.current = loading;
+  }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // nắm thanh tiêu đề để kéo khung chat (máy tính)
+  function panelHeight(vh: number) {
+    return panelRef.current?.offsetHeight || Math.min(660, vh - 48);
+  }
+  function onHeaderDown(e: PointerEvent<HTMLElement>) {
+    if (e.button !== 0 || window.innerWidth <= WIDE || (e.target as HTMLElement).closest("button")) return;
+    const r = panelRef.current?.getBoundingClientRect();
+    if (!r) return;
+    panelDrag.current = { px: e.clientX, py: e.clientY, x: r.left, y: r.top };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  }
+  function onHeaderMove(e: PointerEvent<HTMLElement>) {
+    const d = panelDrag.current;
+    if (!d) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    setPanelPos(clampPanel(d.x + e.clientX - d.px, d.y + e.clientY - d.py, PANEL_W, panelHeight(vh), vw, vh));
+  }
+  function onHeaderUp(e: PointerEvent<HTMLElement>) {
+    const d = panelDrag.current;
+    if (!d) return;
+    panelDrag.current = null;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const pos = clampPanel(d.x + e.clientX - d.px, d.y + e.clientY - d.py, PANEL_W, panelHeight(vh), vw, vh);
+    setPanelPos(pos);
+    save(PANEL_KEY, pos);
+  }
 
   async function send(text: string) {
     const content = text.trim();
@@ -163,6 +246,10 @@ export default function ChatWidget() {
     }
   }
 
+  function minimize() {
+    setOpen(false);
+  }
+
   function reset() {
     abortRef.current?.abort();
     setMessages([WELCOME]);
@@ -172,22 +259,43 @@ export default function ChatWidget() {
   }
 
   if (!open) {
-    return (
-      <button type="button" className="chat-launcher" onClick={() => setOpen(true)} aria-label="Mở khung trò chuyện">
-        <span className="chat-launcher-icon">
-          <MessageCircleHeart size={24} aria-hidden="true" />
-        </span>
-        <span className="chat-launcher-text">
-          <strong>Cần người lắng nghe?</strong>
-          <small>Trò chuyện với {siteConfig.botName}</small>
-        </span>
-      </button>
-    );
+    const last = messages[messages.length - 1];
+    const preview = unread && last ? splitBubbles(last.content, true).ready[0] : null;
+    const hint = preview
+      ? preview.length > 70
+        ? `${preview.slice(0, 68)}…`
+        : preview
+      : invite
+        ? "Cần người lắng nghe? Bấm vào mình nè 💬"
+        : null;
+    return <ChatBubble onOpen={() => setOpen(true)} onSide={setSide} unread={unread} hint={hint} />;
+  }
+
+  // khung chat đã kéo đi chỗ khác (chỉ trên màn hình rộng), luôn giữ gọn trong màn hình
+  let panelStyle: CSSProperties | undefined;
+  if (panelPos && view && view.w > WIDE) {
+    const p = clampPanel(panelPos.x, panelPos.y, PANEL_W, Math.min(660, view.h - 48), view.w, view.h);
+    panelStyle = { left: p.x, top: p.y, right: "auto", bottom: "auto" };
   }
 
   return (
-    <section className="chat-panel" aria-label={`Trò chuyện với ${siteConfig.botName}`}>
-      <header className="chat-header">
+    <section
+      ref={panelRef}
+      className={`chat-panel ${side === "left" ? "is-left" : ""} ${panelStyle ? "is-moved" : ""}`}
+      style={panelStyle}
+      aria-label={`Trò chuyện với ${siteConfig.botName}`}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") minimize();
+      }}
+    >
+      <header
+        className="chat-header"
+        title="Nắm kéo để di chuyển khung chat"
+        onPointerDown={onHeaderDown}
+        onPointerMove={onHeaderMove}
+        onPointerUp={onHeaderUp}
+        onPointerCancel={() => (panelDrag.current = null)}
+      >
         <div className="chat-avatar">
           <LogoMark size={40} />
           <span className="online-dot" aria-hidden="true" />
@@ -199,8 +307,8 @@ export default function ChatWidget() {
         <button type="button" className="icon-btn" onClick={reset} title="Bắt đầu cuộc trò chuyện mới" aria-label="Làm mới">
           <RotateCcw size={18} />
         </button>
-        <button type="button" className="icon-btn" onClick={() => setOpen(false)} title="Thu nhỏ" aria-label="Đóng">
-          <X size={20} />
+        <button type="button" className="icon-btn" onClick={minimize} title="Thu nhỏ thành bong bóng" aria-label="Thu nhỏ">
+          <Minus size={20} />
         </button>
       </header>
 

@@ -16,6 +16,8 @@ const RATE_WINDOW_MS = 60_000; // ...mỗi phút, mỗi IP
 // mỗi dòng (\n) hiện thành 1 tin nhắn riêng trong khung chat
 const ERROR_TEXT =
   "Xin lỗi bạn, mình đang trục trặc chút nên chưa trả lời được 😥\nBạn thử lại sau ít phút nhé.\nNếu đang cần hỗ trợ gấp, gọi 111 (miễn phí, 24/7) hoặc tìm thầy cô, chuyên viên tâm lý của trường nha.";
+// đang trả lời thì bị ngắt (mạng rớt, lỗi giữa chừng)
+const CUT_TEXT = "Ơ, mình bị ngắt giữa chừng mất rồi 😅\nBạn gửi lại tin vừa rồi giúp mình nha.";
 const REFUSAL_TEXT =
   "Câu này mình chưa trả lời được rồi.\nNếu bạn đang có chuyện khó nói, chuyên viên tâm lý của trường luôn sẵn sàng nghe, ẩn danh cũng được nha: /tham-van";
 
@@ -154,7 +156,7 @@ export async function POST(req: Request) {
         } else {
           console.error("[chat] Lỗi không xác định:", err);
         }
-        send(sentText ? `\n\n${ERROR_TEXT}` : ERROR_TEXT);
+        send(sentText ? `\n${CUT_TEXT}` : ERROR_TEXT);
       }
       controller.close();
     },
@@ -195,7 +197,7 @@ function geminiResponse(messages: ChatTurn[], crisis: boolean): Response {
           send(sentText ? `\n${fallback}` : fallback);
         } else {
           console.error("[chat] Lỗi Gemini:", err);
-          send(sentText ? `\n\n${ERROR_TEXT}` : ERROR_TEXT);
+          send(sentText ? `\n${CUT_TEXT}` : ERROR_TEXT);
         }
       }
       controller.close();

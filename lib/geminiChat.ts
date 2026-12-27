@@ -51,6 +51,7 @@ export async function* streamGeminiChat(system: string, turns: ChatTurn[], signa
   const decoder = new TextDecoder();
   let buffer = "";
   let blocked = false;
+  let finished = false; // Gemini luôn gửi finishReason ở đoạn cuối, ko thấy là bị ngắt giữa chừng
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -70,8 +71,11 @@ export async function* streamGeminiChat(system: string, turns: ChatTurn[], signa
       const cand = chunk.candidates?.[0];
       const text = (cand?.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? "").join("");
       if (text) yield text;
+      if (cand?.finishReason) finished = true;
       if (cand?.finishReason && BLOCK_REASONS.has(cand.finishReason)) blocked = true;
     }
   }
   if (blocked) throw new GeminiBlocked();
+  // mạng rớt giữa chừng mà ko báo lỗi -> coi như lỗi để báo cho HS gửi lại, khỏi để câu cụt
+  if (!finished) throw new Error("Gemini dừng giữa chừng, chưa trả lời xong");
 }

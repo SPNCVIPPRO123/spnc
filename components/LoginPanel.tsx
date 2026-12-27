@@ -7,6 +7,16 @@ import { staffLogin, studentLogin, studentRegister, type FormState } from "@/app
 
 export type LoginTab = "dang-nhap" | "dang-ky" | "chuyen-vien";
 
+// bị chuyển tới trang đăng nhập từ trang nào -> nói rõ vì sao cần tài khoản
+function reasonFor(next?: string): string | null {
+  if (!next) return null;
+  if (next.startsWith("/dat-lich")) return "đặt lịch hẹn với chuyên viên tâm lý";
+  if (next.startsWith("/goi-video")) return "vào phòng gọi video với chuyên viên";
+  if (next.startsWith("/nhat-ky")) return "viết nhật ký cảm xúc";
+  if (next.startsWith("/khao-sat")) return "lưu kết quả khảo sát";
+  return null;
+}
+
 const TABS: { id: LoginTab; label: string; icon: typeof UserRound }[] = [
   { id: "dang-nhap", label: "Học sinh", icon: UserRound },
   { id: "dang-ky", label: "Tạo tài khoản", icon: GraduationCap },
@@ -15,9 +25,23 @@ const TABS: { id: LoginTab; label: string; icon: typeof UserRound }[] = [
 
 export default function LoginPanel({ initialTab, next }: { initialTab: LoginTab; next?: string }) {
   const [tab, setTab] = useState<LoginTab>(initialTab);
+  const reason = reasonFor(next);
 
   return (
     <div className="survey-card login-card">
+      {reason && tab !== "chuyen-vien" && (
+        <div className="login-reason" role="note">
+          <p>
+            Để {reason}, em cần đăng nhập. <strong>Chưa có tài khoản?</strong> Tạo trong 1 phút, không cần tên thật, email
+            hay số điện thoại. Tạo xong là quay lại đúng chỗ em đang làm.
+          </p>
+          {tab !== "dang-ky" && (
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setTab("dang-ky")}>
+              <GraduationCap size={16} aria-hidden="true" /> Tạo tài khoản mới
+            </button>
+          )}
+        </div>
+      )}
       <div className="login-tabs" role="tablist" aria-label="Chọn cách đăng nhập">
         {TABS.map(({ id, label, icon: Icon }) => (
           <button
@@ -101,8 +125,23 @@ function StudentRegisterForm({ next }: { next?: string }) {
       </p>
       {next && <input type="hidden" name="next" value={next} />}
       <label htmlFor="dk-username">Tài khoản để đăng nhập</label>
+      <p className="survey-muted small login-hint" id="dk-username-hint">
+        Viết liền, không dấu, chỉ dùng chữ, số và dấu _ . -
+      </p>
       <input
         id="dk-username"
+        aria-describedby="dk-username-hint"
+        onInvalid={(e) => {
+          const el = e.currentTarget;
+          el.setCustomValidity(
+            el.validity.valueMissing
+              ? "Em đặt tên tài khoản nhé."
+              : el.validity.tooShort
+                ? "Tên tài khoản cần ít nhất 3 ký tự."
+                : "Tên tài khoản viết liền, không dấu, chỉ dùng chữ, số và dấu _ . - (ví dụ: meomuop2009)",
+          );
+        }}
+        onInput={(e) => e.currentTarget.setCustomValidity("")}
         name="username"
         className="survey-text"
         autoComplete="username"

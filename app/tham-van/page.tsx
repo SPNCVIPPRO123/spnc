@@ -73,7 +73,7 @@ export default function CounselingPage() {
             <Link href="/dat-lich" className="btn btn-primary btn-lg">
               <CalendarCheck size={20} aria-hidden="true" /> Đặt lịch hẹn tư vấn
             </Link>
-            <p className="survey-muted small">Bạn có thể gọi video với chuyên viên ngay trên web hoặc hẹn gặp trực tiếp. Ban ngày bận học thì buổi tối cũng có giờ trống đó. Nhớ đăng nhập tài khoản học sinh trước nhé.</p>
+            <p className="survey-muted small">Bạn có thể gọi video với chuyên viên ngay trên web hoặc hẹn gặp trực tiếp. Ban ngày bận học thì buổi tối cũng có giờ trống đó. Lần đầu đặt lịch, web sẽ nhờ em tạo một tài khoản, chỉ mất 1 phút và không cần tên thật.</p>
           </div>
 
           <div className="section-head section-head-spaced">

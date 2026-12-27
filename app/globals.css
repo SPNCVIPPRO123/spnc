@@ -1816,46 +1816,64 @@ button {
 }
 
 /* ---------- Khung chat ---------- */
-.chat-launcher {
+/* bong bóng chat tròn khi thu nhỏ, nắm kéo được (components/ChatBubble.tsx) */
+.chat-head {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
+  right: 14px;
+  bottom: 18px;
   z-index: 60;
+  width: 62px;
+  height: 62px;
+  padding: 0;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #e8faf5, #ffffff 60%);
+  box-shadow: 0 14px 30px -10px rgba(12, 122, 105, 0.65), 0 0 0 1px rgba(12, 122, 105, 0.12);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    left 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    top 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2),
+    transform 0.18s ease;
+  animation: chat-head-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+.chat-head:hover {
+  transform: scale(1.06);
+}
+.chat-head:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 3px;
+}
+.chat-head.is-dragging {
+  cursor: grabbing;
+  transform: scale(1.1);
+  transition: transform 0.18s ease;
+  box-shadow: 0 22px 40px -12px rgba(12, 122, 105, 0.75);
+}
+.chat-head-face {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 20px 8px 8px;
-  border: none;
-  border-radius: 999px;
-  background: var(--brand);
-  color: #fff;
-  text-align: left;
-  box-shadow: 0 16px 34px -12px rgba(12, 122, 105, 0.7);
-  cursor: pointer;
-  transition: transform 0.18s ease, background 0.18s ease;
-}
-.chat-launcher:hover {
-  transform: translateY(-3px);
-  background: var(--brand-600);
-}
-.chat-launcher-icon {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background: #fff;
-  color: var(--brand);
+  pointer-events: none;
 }
-.chat-launcher-icon::after {
+.chat-head::after {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: -6px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.6);
-  animation: pulse 2.2s ease-out infinite;
+  border: 2px solid rgba(31, 181, 154, 0.55);
+  animation: pulse 2.4s ease-out infinite;
+  pointer-events: none;
+}
+.chat-head.is-dragging::after {
+  display: none;
 }
 @keyframes pulse {
   from {
@@ -1867,15 +1885,73 @@ button {
     opacity: 0;
   }
 }
-.chat-launcher-text strong {
-  display: block;
-  font-size: 0.98rem;
-  line-height: 1.2;
+@keyframes chat-head-in {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
 }
-.chat-launcher-text small {
-  display: block;
-  font-size: 0.8rem;
-  opacity: 0.85;
+.chat-head .online-dot {
+  right: 2px;
+  bottom: 2px;
+  width: 13px;
+  height: 13px;
+}
+.chat-head-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ef4444;
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.chat-head.side-left .chat-head-badge {
+  right: auto;
+  left: -5px;
+}
+/* lời mời / xem trước tin mới, nằm cạnh bong bóng phía trong màn hình */
+.chat-head-hint {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 12px);
+  width: max-content;
+  max-width: min(240px, calc(100vw - 110px));
+  padding: 9px 13px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 26px -14px rgba(15, 45, 40, 0.45);
+  color: var(--ink);
+  font-size: 0.86rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  transform: translateY(-50%);
+  animation: chat-hint-in 0.3s ease-out;
+  pointer-events: none;
+}
+@keyframes chat-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(0.85);
+  }
+}
+.chat-head.side-left .chat-head-hint {
+  right: auto;
+  left: calc(100% + 12px);
+  border-radius: 16px 16px 16px 4px;
+}
+.chat-head.is-dragging .chat-head-hint {
+  display: none;
 }
 
 .chat-panel {
@@ -1893,6 +1969,20 @@ button {
   border: 1px solid var(--line);
   overflow: hidden;
   animation: pop-in 0.22s ease-out;
+}
+.chat-panel.is-left {
+  right: auto;
+  left: 24px;
+}
+@media (min-width: 641px) {
+  .chat-header {
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+  .chat-header:active {
+    cursor: grabbing;
+  }
 }
 @keyframes pop-in {
   from {
@@ -2358,17 +2448,13 @@ button {
     grid-template-columns: 1fr;
   }
 
-  /* Nút chat thu gọn thành hình tròn */
-  .chat-launcher {
-    right: 16px;
-    bottom: 16px;
-    padding: 6px;
-  }
-  .chat-launcher-text {
-    display: none;
+  .chat-head {
+    width: 58px;
+    height: 58px;
   }
   /* Khung chat chiếm toàn màn hình */
-  .chat-panel {
+  .chat-panel,
+  .chat-panel.is-left {
     inset: 0;
     width: 100%;
     height: 100%;
@@ -2412,6 +2498,24 @@ button {
   font-size: 1.6rem;
   font-weight: 800;
   text-align: center;
+}
+.login-reason {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--brand-50);
+  color: var(--ink);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.login-reason p {
+  margin: 0;
+}
+.login-hint {
+  margin: -4px 0 2px;
 }
 .login-current {
   display: flex;
@@ -2695,7 +2799,7 @@ button {
 @media print {
   .site-header,
   .site-footer,
-  .chat-launcher,
+  .chat-head,
   .chat-panel,
   .survey-hero,
   .results-actions {
@@ -3932,7 +4036,7 @@ button.cal-cell:hover {
   }
 }
 /* trong phòng gọi ẩn nút chat nổi cho khỏi che hình */
-body:has(.call) .chat-launcher {
+body:has(.call) .chat-head {
   display: none;
 }
 @media (max-width: 640px) {
