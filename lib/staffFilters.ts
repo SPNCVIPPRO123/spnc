@@ -13,10 +13,11 @@ export const LEVEL_FILTERS = [
   { id: "nguy-co", label: "Có nguy cơ", levels: [1] },
   { id: "canh-bao", label: "Khẩn cấp + có nguy cơ", levels: [0, 1] },
   { id: "lien-he", label: "Cần liên hệ sớm", levels: [2] },
-  { id: "binh-thuong", label: "Bình thường", levels: [3] },
+  { id: "de-y", label: "Nên để ý", levels: [3] },
+  { id: "binh-thuong", label: "Bình thường", levels: [4] },
 ] as const;
 export type LevelFilter = (typeof LEVEL_FILTERS)[number]["id"];
-export const LEVEL_IDS: LevelFilter[] = ["khan", "nguy-co", "lien-he", "binh-thuong"]; // đúng thứ tự LEVELS
+export const LEVEL_IDS: LevelFilter[] = ["khan", "nguy-co", "lien-he", "de-y", "binh-thuong"]; // đúng thứ tự LEVELS
 
 export const TOPICS = PILLARS.filter((p) => p.kind !== "profile").map((p) => ({ id: p.key, label: p.name }));
 
@@ -159,8 +160,10 @@ export function applyFilters(raw: SubmissionRow[], f: StaffFilters): Filtered {
   const xep = f.xep ?? "nguy-co";
   rows.sort((a, b) => {
     if (xep === "nguy-co") {
-      // giống trước giờ: phiếu khẩn rồi phiếu nguy cơ chưa xử lý lên đầu, còn lại mới nhất trước
-      const rank = (r: typeof a) => (r.status === "moi" && r.level <= 1 ? r.level : 2);
+      // phiếu chưa xử lý xếp theo mức độ: khẩn -> có nguy cơ -> cần liên hệ sớm -> nên để ý
+      // phiếu bình thường và phiếu đã xử lý xếp sau cùng; cùng mức thì mới nhất trước
+      const last = LEVELS.length - 1;
+      const rank = (r: typeof a) => (r.status === "moi" ? r.level : last);
       if (rank(a) !== rank(b)) return rank(a) - rank(b);
     }
     return xep === "cu-nhat" ? time(a) - time(b) : time(b) - time(a);

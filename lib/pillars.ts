@@ -671,8 +671,9 @@ export function scorePillar(p: Pillar, a: PillarAnswers): PillarScore | null {
       // lấy nhóm cao hơn
       score = facets.length === 2 ? Math.max(facets[0].score, facets[1].score) : null;
     } else if (p.key === "H") {
-      // trung bình 2 phần, ko chơi game thì chỉ tính mạng xã hội
-      score = facets.length ? facets.reduce((s, f) => s + f.score, 0) / facets.length : null;
+      // lấy phần cao hơn giống B (trước lấy trung bình: nghiện game nặng mà ít lướt mạng thì bị kéo xuống vàng)
+      // ko chơi game thì chỉ tính mạng xã hội
+      score = facets.length ? Math.max(...facets.map((f) => f.score)) : null;
     } else {
       const v = pctOf(list, a);
       score = v === null ? null : p.strength ? 100 - v : v;

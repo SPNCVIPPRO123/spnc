@@ -5610,6 +5610,12 @@ body:has(.call) .chat-head {
 }
 .staff-level.lv-3,
 .staff-level-badge.lv-3 {
+  background: #fffaeb;
+  border-color: #f0d68a;
+  color: #7a5200;
+}
+.staff-level.lv-4,
+.staff-level-badge.lv-4 {
   background: var(--mint-bg);
   color: #1d6b4f;
 }

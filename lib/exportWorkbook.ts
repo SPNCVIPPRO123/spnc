@@ -28,7 +28,8 @@ import type { Tone, XCell, XSheet } from "@/lib/xlsx";
 // - "Câu hỏi": mã câu -> nội dung câu, cách trả lời
 // sheet trụ cột ko ghi liên lạc, muốn biết ai thì dò "Mã phiếu" ở sheet Tổng hợp
 
-const LEVEL_TONE: Tone[] = ["red", "orange", "yellow", "green"];
+// "Nên để ý" để trắng: Excel online chỉ có 4 màu, vàng đã dùng cho "Cần liên hệ sớm"
+const LEVEL_TONE: (Tone | null)[] = ["red", "orange", "yellow", null, "green"];
 const BAND_TONE = { red: "red", warn: "yellow", ok: "green" } as const;
 
 export type Row = SubmissionRow & { level: number };
@@ -39,7 +40,10 @@ function answerCell(id: string, v: PillarAnswers[string] | undefined): XCell {
   return typeof v === "number" ? v : answerLabel(id, v);
 }
 
-const levelCell = (level: number): XCell => ({ text: LEVELS[level], tone: LEVEL_TONE[level] });
+const levelCell = (level: number): XCell => {
+  const tone = LEVEL_TONE[level];
+  return tone ? { text: LEVELS[level], tone } : LEVELS[level];
+};
 
 // cột đầu của mọi sheet trụ cột / an toàn
 const LEAD_HEADER = ["Mã phiếu", "Gửi lúc", "Cấp", "Mức độ chung"];
@@ -139,7 +143,7 @@ export function summaryCells(r: Row): XCell[] {
 
 export const withLevel = (r: SubmissionRow): Row => ({ ...r, level: rowLevel(r) });
 
-// khẩn cấp -> có nguy cơ -> cần liên hệ sớm -> bình thường, cùng mức thì mới nhất trước
+// khẩn cấp -> có nguy cơ -> cần liên hệ sớm -> nên để ý -> bình thường, cùng mức thì mới nhất trước
 export function sortByLevel(raw: SubmissionRow[]): Row[] {
   return raw
     .map(withLevel)

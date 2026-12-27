@@ -23,15 +23,23 @@ export function time(v: string | Date | null | undefined): string {
   return new Date(v).toLocaleString("vi-VN", { timeZone: TZ, dateStyle: "short", timeStyle: "short" });
 }
 
-export const LEVELS = ["Khẩn cấp", "Có nguy cơ", "Cần liên hệ sớm", "Bình thường"];
+export const LEVELS = ["Khẩn cấp", "Có nguy cơ", "Cần liên hệ sớm", "Nên để ý", "Bình thường"];
 
-// 0 khẩn cấp · 1 có nguy cơ · 2 cần liên hệ sớm · 3 bình thường (dùng chung cho Excel, Sheets, bộ lọc trang CV)
+// mức độ chung của phiếu (dùng chung cho Excel, Sheets, bộ lọc trang CV)
+// 0 khẩn cấp: AT5 "Có" · 1 có nguy cơ: AT1–AT4, B9 · 2 cần liên hệ sớm: có chủ đề đỏ
+// 3 nên để ý: có chủ đề vàng · 4 bình thường: các chủ đề đều xanh
 export function rowLevel(r: SubmissionRow): number {
   if (isPillarForm(r.answers)) {
     const risk = riskOf(r.answers);
-    return risk.urgent ? 0 : risk.risk ? 1 : needsFollowUp(r.answers) ? 2 : 3;
+    if (risk.urgent) return 0;
+    if (risk.risk) return 1;
+    if (needsFollowUp(r.answers)) return 2;
+    return pillarScores(r.answers).some((s) => s.band === "warn") ? 3 : 4;
   }
-  return r.urgent ? 0 : r.safety || r.protection ? 1 : legacyNeedsFollowUp(r.answers) ? 2 : 3;
+  if (r.urgent) return 0;
+  if (r.safety || r.protection) return 1;
+  if (legacyNeedsFollowUp(r.answers)) return 2;
+  return Object.values(scoreDass(r.answers)).some((d) => d.level >= 1) ? 3 : 4;
 }
 
 export function exportRow(r: SubmissionRow): string[] {
