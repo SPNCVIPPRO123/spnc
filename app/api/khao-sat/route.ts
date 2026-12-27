@@ -12,7 +12,8 @@ export const runtime = "nodejs";
 // và tk của HS nếu đang đăng nhập (để HS xem lại, CV thấy biệt danh)
 
 const MAX_BODY = 50_000; // byte
-const RATE_LIMIT = 10; // gửi tối đa...
+// cả lớp làm phiếu bằng wifi trường thì chung 1 IP -> để rộng tay, chỉ chặn máy gửi ồ ạt
+const RATE_LIMIT = 120; // gửi tối đa...
 const RATE_WINDOW_MS = 10 * 60_000; // ...trong 10 phút, mỗi IP
 
 // đếm trong RAM giống bên chat
