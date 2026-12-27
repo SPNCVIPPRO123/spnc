@@ -6,31 +6,35 @@ import { Lightbulb } from "lucide-react";
 const STEPS: { title: string; text: string }[] = [
   {
     title: "Bắt đầu",
-    text: "Bấm “Tạo truyện mới” để làm từ đầu, hoặc “Sửa từ truyện mẫu” để có sẵn truyện “Nhóm chat im lặng” rồi sửa lại cho nhanh.",
+    text: "Bấm “Tạo truyện mới” (có sẵn 3 khung đã nối để sửa), hoặc “Sửa từ truyện mẫu” để có sẵn truyện “Nhóm chat im lặng”.",
   },
   {
-    title: "Đặt tên",
-    text: "Ở cột bên trái, điền Tên truyện, Chủ đề và Giới thiệu ngắn. Mấy dòng này hiện ở trang Truyện Mochi cho học sinh chọn đọc.",
+    title: "Thẻ 1 · Thông tin truyện",
+    text: "Điền Tên truyện, Chủ đề, Giới thiệu ngắn và chọn nét mặt Mochi trên bìa. Bên phải hiện luôn thẻ truyện học sinh sẽ thấy.",
   },
   {
-    title: "Hiểu khung truyện",
-    text: "Truyện nào cũng có 3 phần: Mở đầu → Ngã rẽ (học sinh chọn Mochi sẽ làm gì) → Kết. Bấm vào từng phần ở cột trái để làm khung cho phần đó.",
+    title: "Thẻ 2 · Sơ đồ truyện",
+    text: "Trên cùng là sơ đồ các khung. Mũi tên cho biết đọc xong khung này thì sang khung nào, số tròn trên mũi tên là lựa chọn mấy. Bấm vào một khung để sửa khung đó.",
   },
   {
-    title: "Làm một khung",
-    text: "Bấm “Thêm khung”. Chọn một phông nền, kéo nhân vật vào khung (hoặc bấm vào nhân vật), rồi kéo bong bóng “Lời nói” hay “Suy nghĩ…” vào và gõ lời thoại.",
+    title: "Vẽ khung",
+    text: "Cột trái có 3 thẻ: Nền (phông nền theo nhóm: trường, nhà, bên ngoài), Nhân vật, Lời thoại. Bấm hoặc kéo vào khung. Bấm vào nhân vật hay bong bóng trong khung để đổi nét mặt, người nói, lời thoại ở cột phải.",
   },
   {
-    title: "Sửa chi tiết",
-    text: "Bấm vào nhân vật hay bong bóng trong khung để chọn, rồi đổi nét mặt, độ xám, cỡ, người nói ở cột bên phải. Kéo để đổi chỗ. Bấm ra chỗ trống của khung để sửa nhãn thời gian, lời dẫn hoặc bật màn hình điện thoại.",
+    title: "Nhân vật riêng",
+    text: "Ở thẻ Nhân vật có sẵn “Nhóm Mochi” cho cảnh đông người. Bấm “Tạo nhân vật” để làm nhân vật mới cho truyện: đặt tên, chọn màu, phụ kiện, một bạn hay cả một nhóm.",
   },
   {
-    title: "Làm ngã rẽ",
-    text: "Ghi câu hỏi cho người đọc và chữ trên từng nút lựa chọn. Mỗi lựa chọn chọn là “Lựa chọn tốt → đi tới Kết” hoặc “Chưa tốt → mời chọn lại”. Bấm chữ “0 khung” (số khung) cạnh lựa chọn để kể thêm chuyện gì xảy ra sau khi chọn.",
+    title: "Nối khung",
+    text: "Ô “Sau khung này” dưới khung tranh: “Đọc tiếp khung khác” rồi chọn khung; “Chọn 1 lựa chọn” rồi ghi câu hỏi, mỗi lựa chọn chọn khung sẽ tới (hoặc “+ Tạo khung mới”); hay “Hết truyện”. Ví dụ: khung 1 chọn lựa chọn 1 thì sang khung 2, lựa chọn 2 thì sang khung 3.",
   },
   {
-    title: "Góc chuyên viên",
-    text: "Ghi 2–3 ý ngắn hiện ở cuối truyện, và câu học sinh sẽ gửi khi bấm “Kể với Bạn Đồng Hành”.",
+    title: "Cho chọn lại",
+    text: "Lựa chọn chưa tốt thì ở khung cuối của nhánh đó, chọn “Đọc tiếp khung khác” quay về khung có câu hỏi. Sơ đồ sẽ vẽ mũi tên cam đứt quay lại.",
+  },
+  {
+    title: "Thẻ 3 · Góc chuyên viên",
+    text: "Ghi 2–3 ý ngắn hiện ở cuối truyện, và câu học sinh sẽ gửi khi bấm “Kể với Bạn Đồng Hành”. Bên phải có danh sách những chỗ còn thiếu trước khi đăng.",
   },
   {
     title: "Xem thử, lưu, đăng",
@@ -42,7 +46,7 @@ export default function StudioGuide({ open = false }: { open?: boolean }) {
   return (
     <details className="studio-guide" open={open}>
       <summary>
-        <Lightbulb size={18} aria-hidden="true" /> Hướng dẫn cho người mới: làm một truyện Mochi trong 8 bước
+        <Lightbulb size={18} aria-hidden="true" /> Hướng dẫn cho người mới: làm một truyện Mochi trong {STEPS.length} bước
       </summary>
       <ol>
         {STEPS.map((s) => (

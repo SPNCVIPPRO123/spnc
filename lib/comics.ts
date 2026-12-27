@@ -1,18 +1,18 @@
-// truyện Mochi, khuôn chung: mở đầu -> ngã rẽ -> kết
-// truyện mới thì CV tự làm ở /chuyen-vien/truyen, dưới đây chỉ có truyện mẫu
+// truyện Mochi
+// truyện mới thì CV tự làm ở /chuyen-vien/truyen (các khung nối với nhau, xem StudioStory),
+// dưới đây có truyện mẫu viết theo khuôn cũ: mở đầu -> ngã rẽ -> kết
 //
-// who: mochi, su, kien, ly, me, co (xem components/comic/characters.tsx)
+// who: mochi, su, kien, ly, me, co, nhom (xem components/comic/characters.tsx) hoặc id nhân vật CV tự tạo (nv...)
 // mood: hao-huc, vui-ve, binh-yen, binh-thuong, met-moi, buon, gian-du, lo-lang
-// scene: lop-hoc, phong-ngu, nha, phong-tu-van, san-truong, nen-dien-thoai
+// scene: xem SCENE_KEYS trong lib/comicStudio.ts
 // gray: 0 -> 1, càng cao Mochi càng xám
 // x, y: % tính từ góc trên trái, scale: cỡ nhân vật (dùng lúc kéo thả)
 
-import type { CharacterKey } from "@/components/comic/characters";
 import type { SceneKey } from "@/components/comic/ComicScene";
 import type { MoodKey } from "@/lib/moods";
 
 export type Actor = {
-  who: CharacterKey;
+  who: string;
   mood: MoodKey;
   at: "left" | "center" | "right";
   gray?: number;
@@ -20,12 +20,12 @@ export type Actor = {
   y?: number;
   scale?: number;
 };
-export type Bubble = { who: CharacterKey; text: string; kind?: "say" | "think"; x?: number; y?: number; w?: number };
-export type PhoneMessage = { from: CharacterKey | string; text: string };
+export type Bubble = { who: string; text: string; kind?: "say" | "think"; x?: number; y?: number; w?: number };
+export type PhoneMessage = { from: string; text: string };
 export type Phone = {
   app: "post" | "chat";
   title: string;
-  owner?: CharacterKey; // tin nhắn của người này nằm bên phải
+  owner?: string; // tin nhắn của người này nằm bên phải
   messages: PhoneMessage[];
   status?: string;
 };
@@ -39,6 +39,8 @@ export type Panel = {
 };
 export type Choice = { label: string; next: string };
 export type StoryNode = { panels: Panel[]; next?: string; prompt?: string; choices?: Choice[] };
+// nhân vật CV tự tạo trong 1 truyện: màu + phụ kiện lấy từ CAST_COLORS / CAST_ACCS (characters.tsx)
+export type CastMember = { id: string; name: string; color: string; acc: string; group?: boolean };
 export type Story = {
   slug: string;
   title: string;
@@ -50,12 +52,58 @@ export type Story = {
   nodes: Record<string, StoryNode>;
   counselorNote: string[];
   chatMessage: string;
+  cast?: CastMember[];
 };
 
+// --- truyện làm ở Xưởng: mỗi khung tự chọn sau nó đi đâu ---
+// go = "next": đi tiếp sang khung `next` · "choice": hỏi `prompt`, mỗi lựa chọn sang 1 khung · "end": hết truyện
+export type FrameChoice = { label: string; to: string };
+export type Frame = { id: string; panel: Panel; go: "next" | "choice" | "end"; next?: string; prompt?: string; choices?: FrameChoice[] };
+export type StudioStory = {
+  v: 2;
+  title: string;
+  topic: string;
+  summary: string;
+  coverMood: MoodKey;
+  start: string;
+  frames: Frame[];
+  cast: CastMember[];
+  counselorNote: string[];
+  chatMessage: string;
+};
+
+export function toStory(slug: string, s: StudioStory, draft = false): Story {
+  const ids = new Set(s.frames.map((f) => f.id));
+  const nodes: Record<string, StoryNode> = {};
+  for (const f of s.frames) {
+    const node: StoryNode = { panels: [f.panel] };
+    const choices = (f.choices ?? []).filter((c) => ids.has(c.to)).map((c) => ({ label: c.label, next: c.to }));
+    if (f.go === "choice" && choices.length) {
+      node.prompt = f.prompt;
+      node.choices = choices;
+    } else if (f.go === "next" && f.next && ids.has(f.next)) node.next = f.next;
+    nodes[f.id] = node;
+  }
+  return {
+    slug,
+    title: s.title,
+    topic: s.topic,
+    summary: s.summary,
+    coverMood: s.coverMood,
+    draft,
+    start: ids.has(s.start) ? s.start : (s.frames[0]?.id ?? ""),
+    nodes,
+    counselorNote: s.counselorNote.filter((n) => n.trim()),
+    chatMessage: s.chatMessage,
+    cast: s.cast,
+  };
+}
+
+// --- khuôn cũ (truyện mẫu + truyện CV làm trước khi có nối khung) ---
 // lựa chọn chưa tốt (good = false): đọc vài khung rồi cho chọn lại
 // lựa chọn tốt: đọc vài khung riêng rồi sang đoạn kết
 export type StoryOption = { label: string; good: boolean; panels: Panel[] };
-export type StudioStory = {
+export type LegacyStudioStory = {
   title: string;
   topic: string;
   summary: string;
@@ -69,7 +117,7 @@ export type StudioStory = {
   chatMessage: string;
 };
 
-export function toStory(slug: string, t: StudioStory, draft = false): Story {
+export function legacyToStory(slug: string, t: LegacyStudioStory, draft = false): Story {
   const good = t.options.map((o, i) => ({ o, i })).filter(({ o }) => o.good);
   const nodes: Record<string, StoryNode> = {
     "mo-dau": {
@@ -100,7 +148,7 @@ export function toStory(slug: string, t: StudioStory, draft = false): Story {
 
 // --- truyện mẫu: Nhóm chat im lặng ---
 
-export const SAMPLE_TEMPLATE: StudioStory = {
+export const SAMPLE_TEMPLATE: LegacyStudioStory = {
   title: "Nhóm chat im lặng",
   topic: "Bị bắt nạt trên mạng",
   summary: "Một tấm ảnh bị chế, một nhóm chat không ai trả lời. Mochi sẽ làm gì khi mọi thứ dồn lên mỗi ngày?",
@@ -281,7 +329,7 @@ export const SAMPLE_TEMPLATE: StudioStory = {
 
 export const SAMPLE_SLUG = "nhom-chat-im-lang";
 
-export const STORIES: Story[] = [toStory(SAMPLE_SLUG, SAMPLE_TEMPLATE, true)];
+export const STORIES: Story[] = [legacyToStory(SAMPLE_SLUG, SAMPLE_TEMPLATE, true)];
 
 // chủ đề định làm tiếp (theo nhóm vấn đề trong phiếu khảo sát)
 export const UPCOMING_TOPICS = ["Áp lực điểm số", "Thức khuya lướt mạng", "Bị trêu ngoại hình", "Bố mẹ cãi nhau", "Lạc lõng trong lớp"];

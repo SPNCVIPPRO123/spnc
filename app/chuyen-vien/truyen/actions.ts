@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { SAMPLE_TEMPLATE } from "@/lib/comics";
 import { createComic, deleteComic, getComic, isComicId, saveComic, setComicPublished } from "@/lib/comicData";
-import { blankTemplate, cleanTemplate, publishProblems, toFreeTemplate } from "@/lib/comicStudio";
+import { blankStory, cleanStory, publishProblems, sampleCopy } from "@/lib/comicStudio";
 import { isStaff } from "@/lib/staffAuth";
 
 // thao tác của Xưởng truyện, truyện hiện cho HS nên luôn check đăng nhập CV + làm sạch trước khi lưu
@@ -21,9 +21,7 @@ function refresh(id: string) {
 export async function newComicAction(form: FormData) {
   if (!(await isStaff())) redirect("/dang-nhap?vai=chuyen-vien");
   const fromSample = form.get("mau") === "1";
-  const story = fromSample
-    ? { ...toFreeTemplate(SAMPLE_TEMPLATE), title: `${SAMPLE_TEMPLATE.title} (bản sao)` }
-    : blankTemplate();
+  const story = fromSample ? sampleCopy(SAMPLE_TEMPLATE) : blankStory();
   const id = await createComic(story);
   redirect(`/chuyen-vien/truyen/${id}`);
 }
@@ -34,7 +32,7 @@ export async function saveComicAction(id: string, raw: unknown): Promise<ComicRe
   try {
     const row = await getComic(id);
     if (!row) return { ok: false, error: "Không tìm thấy truyện." };
-    const story = cleanTemplate(raw);
+    const story = cleanStory(raw);
     // truyện đang đăng thì phải đủ phần, ko để HS gặp truyện dở
     const problems = row.published ? publishProblems(story) : [];
     if (problems.length) return { ok: false, error: "Truyện đang được đăng nên cần đủ các phần:", problems };
@@ -51,7 +49,7 @@ export async function publishComicAction(id: string, raw: unknown, published: bo
   if (!(await isStaff())) return EXPIRED;
   if (!isComicId(id)) return { ok: false, error: "Không tìm thấy truyện." };
   try {
-    const story = cleanTemplate(raw);
+    const story = cleanStory(raw);
     if (published) {
       const problems = publishProblems(story);
       if (problems.length) return { ok: false, error: "Truyện chưa đăng được vì còn thiếu:", problems };

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { CalendarHeart, MessageCircleHeart, Phone, RotateCcw, Shuffle } from "lucide-react";
+import { CalendarHeart, MessageCircleHeart, Phone, RotateCcw, Shuffle, Undo2 } from "lucide-react";
 import { OpenChatButton } from "@/components/ChatWidget";
 import ComicPanel from "@/components/comic/ComicPanel";
 import { siteConfig } from "@/lib/siteConfig";
@@ -19,7 +19,8 @@ function follow(story: Story, id: string): string[] {
   return ids;
 }
 
-type Step = { node: string; picked?: string };
+// picked = số thứ tự lựa chọn đã bấm ở bước đó
+type Step = { node: string; picked?: number };
 
 export default function ComicReader({ story }: { story: Story }) {
   const [steps, setSteps] = useState<Step[]>(() => follow(story, story.start).map((node) => ({ node })));
@@ -32,8 +33,8 @@ export default function ComicReader({ story }: { story: Story }) {
     setScrollTo(null);
   }, [scrollTo]);
 
-  function choose(index: number, label: string, next: string) {
-    const kept = steps.slice(0, index + 1).map((s, i) => (i === index ? { ...s, picked: label } : s));
+  function choose(index: number, picked: number, next: string) {
+    const kept = steps.slice(0, index + 1).map((s, i) => (i === index ? { ...s, picked } : s));
     const added = follow(story, next).map((node) => ({ node }));
     setSteps([...kept, ...added]);
     setScrollTo(kept.length);
@@ -49,35 +50,47 @@ export default function ComicReader({ story }: { story: Story }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  if (!steps.length) return <p className="survey-muted">Truyện này chưa có khung nào.</p>;
+
   const last = steps[steps.length - 1];
   const lastNode = story.nodes[last.node];
-  const finished = !lastNode.choices && !lastNode.next;
+  // dừng ở khung ko có lựa chọn = hết truyện (kể cả lỡ nối vòng, để học sinh ko bị kẹt)
+  const finished = !lastNode.choices;
   const lastChoiceIndex = steps.map((s) => !!story.nodes[s.node].choices).lastIndexOf(true);
 
   return (
     <div className="comic-reader">
       {steps.map((step, i) => {
         const node = story.nodes[step.node];
+        // quay lại khung có câu hỏi đã đọc rồi (chọn lại): ko vẽ lại khung, chỉ hiện các lựa chọn
+        const earlier = steps.slice(0, i).filter((s) => s.node === step.node);
+        const revisit = !!node.choices && earlier.length > 0;
+        const tried = new Set(earlier.map((s) => s.picked));
         return (
           <div key={`${step.node}-${i}`} className="comic-step" ref={(el) => void (stepRefs.current[i] = el)}>
-            {node.panels.map((panel, j) => (
-              <ComicPanel key={j} panel={panel} />
-            ))}
+            {revisit ? (
+              <p className="comic-revisit">
+                <Undo2 size={16} aria-hidden="true" /> Quay lại lúc Mochi phải chọn
+              </p>
+            ) : (
+              node.panels.map((panel, j) => <ComicPanel key={j} panel={panel} cast={story.cast} />)
+            )}
 
             {node.choices &&
-              (step.picked ? (
+              (step.picked !== undefined ? (
                 <div className="comic-picked">
-                  <span>Bạn đã chọn: <b>{step.picked}</b></span>
+                  <span>Bạn đã chọn: <b>{node.choices[step.picked]?.label}</b></span>
                   <button type="button" className="link-button" onClick={() => reopen(i)}>
                     Chọn lại
                   </button>
                 </div>
               ) : (
                 <div className="comic-choices" role="group" aria-label={node.prompt}>
-                  <p className="comic-prompt">{node.prompt}</p>
-                  {node.choices.map((c) => (
-                    <button key={c.next} type="button" className="comic-choice" onClick={() => choose(i, c.label, c.next)}>
+                  <p className="comic-prompt">{revisit ? "Mochi vẫn còn những lựa chọn khác. Thử lại nhé:" : node.prompt}</p>
+                  {node.choices.map((c, k) => (
+                    <button key={k} type="button" className={`comic-choice ${tried.has(k) ? "is-tried" : ""}`} onClick={() => choose(i, k, c.next)}>
                       {c.label}
+                      {tried.has(k) && <span className="comic-choice-tried">đã thử</span>}
                     </button>
                   ))}
                 </div>

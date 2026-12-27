@@ -1,19 +1,31 @@
 import MoodBlob from "@/components/MoodBlob";
 import ComicScene, { DARK_SCENES } from "@/components/comic/ComicScene";
-import { CHARACTERS, type CharacterKey } from "@/components/comic/characters";
+import { charLook } from "@/components/comic/characters";
 import type { PointerEvent as ReactPointerEvent, Ref } from "react";
-import type { Actor, Bubble, Panel, Phone } from "@/lib/comics";
+import type { Actor, Bubble, CastMember, Panel, Phone } from "@/lib/comics";
 
 function grayStyle(gray = 0) {
   return gray > 0 ? { filter: `grayscale(${gray}) brightness(${1 - gray * 0.12})` } : undefined;
 }
 
-function speakerName(from: string) {
-  return from in CHARACTERS ? CHARACTERS[from as CharacterKey].name : from;
-}
-
-export function ComicActor({ actor, size = 140 }: { actor: Actor; size?: number }) {
-  const c = CHARACTERS[actor.who];
+export function ComicActor({ actor, size = 140, cast }: { actor: Actor; size?: number; cast?: CastMember[] }) {
+  const c = charLook(actor.who, cast);
+  // nhóm: 2 bạn đứng sau nhỏ hơn, 1 bạn đứng trước (cùng nét mặt)
+  if (c.crowd) {
+    return (
+      <span className="comic-actor-art is-crowd" style={grayStyle(actor.gray)}>
+        <span className="crowd-back is-left">
+          <MoodBlob mood={actor.mood} size={size / 2} colors={c.crowd[0]} />
+        </span>
+        <span className="crowd-back is-right">
+          <MoodBlob mood={actor.mood} size={size / 2} colors={c.crowd[1] ?? c.crowd[0]} />
+        </span>
+        <span className="crowd-front">
+          <MoodBlob mood={actor.mood} size={(size * 3) / 5} colors={c.colors} accessory={c.accessory} />
+        </span>
+      </span>
+    );
+  }
   return (
     <span className="comic-actor-art" style={grayStyle(actor.gray)}>
       <MoodBlob mood={actor.mood} size={size} colors={c.colors} accessory={c.accessory} />
@@ -21,7 +33,8 @@ export function ComicActor({ actor, size = 140 }: { actor: Actor; size?: number 
   );
 }
 
-function PhoneMock({ phone }: { phone: Phone }) {
+function PhoneMock({ phone, cast }: { phone: Phone; cast?: CastMember[] }) {
+  const speakerName = (from: string) => charLook(from, cast).name;
   const [first, ...rest] = phone.messages;
   return (
     <div className="comic-phone">
@@ -73,8 +86,8 @@ export type PanelEdit = {
   artRef?: Ref<HTMLDivElement>;
 };
 
-export default function ComicPanel({ panel, edit }: { panel: Panel; edit?: PanelEdit }) {
-  const speaker = (who: CharacterKey) => panel.actors?.find((a) => a.who === who);
+export default function ComicPanel({ panel, edit, cast }: { panel: Panel; edit?: PanelEdit; cast?: CastMember[] }) {
+  const speaker = (who: string) => panel.actors?.find((a) => a.who === who);
   const dark = DARK_SCENES.includes(panel.scene);
   const flowBubbles = (panel.bubbles ?? []).map((b, i) => ({ b, i })).filter(({ b }) => b.x === undefined);
   const freeBubbles = (panel.bubbles ?? []).map((b, i) => ({ b, i })).filter(({ b }) => b.x !== undefined);
@@ -94,7 +107,7 @@ export default function ComicPanel({ panel, edit }: { panel: Panel; edit?: Panel
   const bubbleText = (b: Bubble) => (
     <>
       <span className="sr-only">
-        {CHARACTERS[b.who].name} {b.kind === "think" ? "nghĩ" : "nói"}:{" "}
+        {charLook(b.who, cast).name} {b.kind === "think" ? "nghĩ" : "nói"}:{" "}
       </span>
       {b.text}
     </>
@@ -106,7 +119,7 @@ export default function ComicPanel({ panel, edit }: { panel: Panel; edit?: Panel
         <ComicScene scene={panel.scene} />
         {panel.caption && <span className="comic-caption">{panel.caption}</span>}
 
-        {panel.phone && <PhoneMock phone={panel.phone} />}
+        {panel.phone && <PhoneMock phone={panel.phone} cast={cast} />}
 
         <div className="comic-actors">
           {panel.actors?.map((a, i) => (
@@ -120,7 +133,7 @@ export default function ComicPanel({ panel, edit }: { panel: Panel; edit?: Panel
               }
               onPointerDown={grab("actor", i)}
             >
-              <ComicActor actor={a} />
+              <ComicActor actor={a} cast={cast} />
             </span>
           ))}
         </div>

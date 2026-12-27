@@ -2,7 +2,7 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { ensureSchema, hasDatabase, sql } from "@/lib/db";
 import type { StudioStory } from "@/lib/comics";
-import { cleanTemplate } from "@/lib/comicStudio";
+import { cleanStory } from "@/lib/comicStudio";
 
 // truyện CV làm ở Xưởng truyện, id dạng c-xxxxxxxx (cũng là link /truyen/<id>)
 
@@ -34,7 +34,7 @@ export type ComicRow = { id: string; story: StudioStory; published: boolean; upd
 type Row = { id: string; data: unknown; published: boolean; updated_at: string | Date };
 const toRow = (r: Row): ComicRow => ({
   id: r.id,
-  story: cleanTemplate(r.data),
+  story: cleanStory(r.data),
   published: r.published,
   updatedAt: new Date(r.updated_at).toISOString(),
 });

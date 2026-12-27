@@ -3,7 +3,7 @@ import ComicStudio from "@/components/studio/ComicStudio";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
 import { hasDatabase } from "@/lib/db";
 import { getComic } from "@/lib/comicData";
-import { toFreeTemplate } from "@/lib/comicStudio";
+import { toFreeStory } from "@/lib/comicStudio";
 import { isStaff, isStaffConfigured } from "@/lib/staffAuth";
 import { deleteComicAction, publishComicAction, saveComicAction } from "../actions";
 
@@ -20,7 +20,7 @@ export default async function ComicEditPage({ params }: { params: Promise<{ id: 
   return (
     <ComicStudio
       id={row.id}
-      initial={toFreeTemplate(row.story)}
+      initial={toFreeStory(row.story)}
       initialPublished={row.published}
       actions={{ save: saveComicAction, publish: publishComicAction, remove: deleteComicAction }}
     />
