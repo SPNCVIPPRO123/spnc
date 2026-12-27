@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Copy, ExternalLink, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, Copy, Eye, Pencil, Plus } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
 import StudioGuide from "@/components/studio/StudioGuide";
 import { formatTime } from "@/components/StaffBadges";
@@ -66,9 +66,10 @@ export default async function ComicListPage() {
                 <Pencil size={15} aria-hidden="true" /> Sửa
               </Link>
               {c.published && (
-                <a href={`/truyen/${c.id}`} target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-sm">
-                  Xem <ExternalLink size={14} aria-hidden="true" />
-                </a>
+                // mở ngay trong tab này: mở tab mới là bị đăng xuất (xem proxy.ts)
+                <Link href={`/truyen/${c.id}`} className="btn btn-outline btn-sm">
+                  <Eye size={14} aria-hidden="true" /> Xem
+                </Link>
               )}
             </li>
           ))}

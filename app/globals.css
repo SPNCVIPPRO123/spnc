@@ -4161,9 +4161,29 @@ body:has(.call) .chat-head {
   max-height: calc(100vh - 100px);
   overflow-y: auto;
 }
+/* cột trái có giới hạn chiều cao + cuộn: ko cho các ô bị ép dẹp lại khi nội dung dài */
+.studio-side > * {
+  flex-shrink: 0;
+}
 .studio-side h2 {
   font-size: 1rem;
   margin: 6px 0 0;
+}
+.studio-hint {
+  margin: -4px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.studio-note textarea {
+  min-height: 6.5em;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.studio-count {
+  align-self: flex-end;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
 }
 .studio label {
   display: flex;

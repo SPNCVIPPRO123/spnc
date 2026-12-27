@@ -31,6 +31,8 @@ import { hasSavedSecret, sheetConfig, sheetStatus } from "@/lib/sheetSync";
 import { logout } from "./actions";
 
 export const dynamic = "force-dynamic";
+// nút "Lưu vào Excel online" chạy trong trang này, nhiều phiếu thì Google ghi hơi lâu
+export const maxDuration = 60;
 
 type Params = Record<string, string | string[] | undefined>;
 

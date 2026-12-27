@@ -13,6 +13,7 @@ import {
   removeLater,
   resyncAllLater,
   saveSheetSettings,
+  syncAll,
   syncAppointmentLater,
   syncLater,
 } from "@/lib/sheetSync";
@@ -21,6 +22,18 @@ import { resetQuestion, saveQuestionTexts } from "@/lib/questionStore";
 export async function logout() {
   await clearStaffCookie();
   redirect("/dang-nhap?vai=chuyen-vien");
+}
+
+// nút "Lưu vào Excel online": ghi lại toàn bộ phiếu + lịch hẹn sang Google Sheets từ DB
+// xong quay về trang CV, ?sheet=<code> để hiện lời nhắn (xem SheetNotice ở app/chuyen-vien/page.tsx)
+// (trước là form gửi thẳng tới 1 route rồi trình duyệt tải lại cả trang -> giờ tải lại trang là đăng xuất nên đổi sang action)
+export async function saveAllToSheet() {
+  if (!(await isStaff())) redirect("/dang-nhap?vai=chuyen-vien");
+  const res = await syncAll();
+  const q = new URLSearchParams({ sheet: res.code });
+  if (res.ok) q.set("n", String(res.count ?? 0));
+  if (res.ok && res.appointments !== undefined) q.set("lh", String(res.appointments));
+  redirect(`/chuyen-vien?${q}`);
 }
 
 export async function setStatus(form: FormData) {

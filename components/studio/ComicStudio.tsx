@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import {
   ArrowLeft,
@@ -320,9 +321,16 @@ export default function ComicStudio({
     <div className="studio">
       {/* thanh trên */}
       <div className="studio-top">
-        <a href="/chuyen-vien/truyen" className="link-button staff-back">
+        {/* chuyển trang trong tab (tải lại trang là bị đăng xuất), chưa lưu thì hỏi trước */}
+        <Link
+          href="/chuyen-vien/truyen"
+          className="link-button staff-back"
+          onClick={(e) => {
+            if (dirty && !window.confirm("Truyện còn chỗ chưa lưu. Vẫn rời trang này?")) e.preventDefault();
+          }}
+        >
           <ArrowLeft size={16} aria-hidden="true" /> Danh sách truyện
-        </a>
+        </Link>
         <span className={`studio-status ${published ? "is-live" : "is-draft"}`}>{published ? "Đã đăng" : "Bản nháp"}</span>
         {dirty && <span className="studio-dirty">Chưa lưu</span>}
         <div className="studio-top-actions">
@@ -427,26 +435,32 @@ export default function ComicStudio({
           </button>
 
           <h2>Góc chuyên viên</h2>
+          <p className="studio-hint">Lời nhắn của chuyên viên hiện ở cuối truyện, mỗi ý một dòng.</p>
           {[0, 1, 2].map((i) => (
-            <textarea
-              key={i}
-              rows={2}
-              maxLength={LIMITS.counselorNote}
-              placeholder={`Ý ${i + 1}`}
-              value={story.counselorNote[i] ?? ""}
-              onChange={(e) =>
-                update((s) => {
-                  const notes = [...s.counselorNote];
-                  while (notes.length < 3) notes.push("");
-                  notes[i] = e.target.value;
-                  return { ...s, counselorNote: notes };
-                })
-              }
-            />
+            <label key={i} className="studio-note">
+              Ý {i + 1}
+              <textarea
+                rows={4}
+                maxLength={LIMITS.counselorNote}
+                placeholder={i === 0 ? "Ví dụ: Điểm số không nói lên giá trị của bạn." : "Có thể để trống"}
+                value={story.counselorNote[i] ?? ""}
+                onChange={(e) =>
+                  update((s) => {
+                    const notes = [...s.counselorNote];
+                    while (notes.length < 3) notes.push("");
+                    notes[i] = e.target.value;
+                    return { ...s, counselorNote: notes };
+                  })
+                }
+              />
+              <span className="studio-count">
+                {(story.counselorNote[i] ?? "").length}/{LIMITS.counselorNote}
+              </span>
+            </label>
           ))}
-          <label>
+          <label className="studio-note">
             Tin nhắn gợi ý khi học sinh bấm “Kể với Bạn Đồng Hành”
-            <textarea rows={2} maxLength={LIMITS.chatMessage} value={story.chatMessage} onChange={(e) => update((s) => ({ ...s, chatMessage: e.target.value }))} />
+            <textarea rows={3} maxLength={LIMITS.chatMessage} value={story.chatMessage} onChange={(e) => update((s) => ({ ...s, chatMessage: e.target.value }))} />
           </label>
         </aside>
 

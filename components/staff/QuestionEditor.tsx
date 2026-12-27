@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { ArrowLeft, ExternalLink, Lock, RotateCcw } from "lucide-react";
+import { ArrowLeft, Eye, Lock, RotateCcw } from "lucide-react";
+import GuardedLink from "@/components/staff/GuardedLink";
 import { saveQuestions } from "@/app/chuyen-vien/actions";
 import { SAFETY } from "@/lib/pillars";
 import { EDITABLE_GROUPS, QUESTION_MAX, type QuestionTexts } from "@/lib/questionText";
@@ -42,12 +42,13 @@ export default function QuestionEditor({ texts, params }: { texts: QuestionTexts
           </p>
         </div>
         <div className="staff-head-actions">
-          <Link href="/chuyen-vien" className="btn btn-outline btn-sm">
+          <GuardedLink href="/chuyen-vien" watch=".q-form" className="btn btn-outline btn-sm">
             <ArrowLeft size={16} aria-hidden="true" /> Về danh sách phiếu
-          </Link>
-          <a href="/khao-sat" target="_blank" rel="noopener noreferrer" className="btn btn-soft btn-sm">
-            <ExternalLink size={16} aria-hidden="true" /> Xem phiếu khảo sát
-          </a>
+          </GuardedLink>
+          {/* mở ngay trong tab này: mở tab mới là bị đăng xuất. Xem xong bấm Quay lại của trình duyệt */}
+          <GuardedLink href="/khao-sat" watch=".q-form" className="btn btn-soft btn-sm">
+            <Eye size={16} aria-hidden="true" /> Xem phiếu khảo sát
+          </GuardedLink>
         </div>
       </div>
 

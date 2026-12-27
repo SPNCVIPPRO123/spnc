@@ -191,6 +191,10 @@ function StaffLoginForm() {
       <button type="submit" className="btn btn-primary" disabled={pending}>
         {pending ? "Đang kiểm tra…" : "Đăng nhập"}
       </button>
+      <p className="survey-muted small">
+        Để an toàn trên máy dùng chung, tải lại trang hay mở web ở tab mới sẽ tự đăng xuất. Bấm nút và link ngay trong web thì
+        vẫn giữ đăng nhập.
+      </p>
     </form>
   );
 }

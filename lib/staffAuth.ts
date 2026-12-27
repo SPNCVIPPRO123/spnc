@@ -1,15 +1,14 @@
 import "server-only";
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
+import { COOKIE_NAME, COOKIE_PATH, LEGACY_COOKIE } from "./staffCookie";
 
 // CV đăng nhập bằng 1 mật khẩu chung (STAFF_PASSWORD trên Vercel), chỉ so trên server
 // đăng nhập xong trình duyệt giữ cookie đã ký (HttpOnly), hết hạn 8 tiếng. đổi mật khẩu = đăng xuất hết
+// tải lại trang / mở tab mới / gõ lại địa chỉ là đăng xuất luôn (xem proxy.ts)
 
 // cookie để path / (ko chỉ /chuyen-vien) để menu biết CV đang đăng nhập
-export const COOKIE_NAME = "cv_sess";
-export const COOKIE_PATH = "/";
-// cookie của bản cũ (path /chuyen-vien), đăng xuất thì xóa luôn
-const LEGACY_COOKIE = { name: "cv_session", path: "/chuyen-vien" };
+export { COOKIE_NAME, COOKIE_PATH };
 export const SESSION_HOURS = 8;
 export const MIN_PASSWORD_LENGTH = 10;
 
