@@ -25,7 +25,6 @@ import { OpenChatButton } from "@/components/ChatWidget";
 import ComicPanel from "@/components/comic/ComicPanel";
 import { STORIES } from "@/lib/comics";
 import { LogoMark } from "@/components/Logo";
-import ClientNews from "@/components/ClientNews";
 import NewsCard from "@/components/NewsCard";
 import { getNews, NEWS_CATEGORIES } from "@/lib/news";
 import { siteConfig } from "@/lib/siteConfig";
@@ -153,7 +152,7 @@ const FAQS = [
 ];
 
 export default async function HomePage() {
-  const latestNews = await getNews(NEWS_CATEGORIES[0].id, 3);
+  const latestNews = await getNews(NEWS_CATEGORIES[0], 3);
 
   return (
     <>
@@ -411,7 +410,7 @@ export default async function HomePage() {
               ))}
             </div>
           ) : (
-            <ClientNews categoryId={NEWS_CATEGORIES[0].id} limit={3} />
+            <p className="news-empty">Tạm thời chưa tải được tin tức, bạn bấm “Xem tất cả tin tức” để thử lại nhé.</p>
           )}
         </div>
       </section>

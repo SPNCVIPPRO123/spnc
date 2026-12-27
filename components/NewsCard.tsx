@@ -1,30 +1,26 @@
 import { CalendarDays, ExternalLink, Newspaper } from "lucide-react";
 import type { NewsItem } from "@/lib/news";
-import { NEWS_SOURCE } from "@/lib/news";
 
+// tin lấy qua Google News ko có ảnh -> thẻ chữ: tên báo, tiêu đề, ngày
 export default function NewsCard({ item }: { item: NewsItem }) {
   return (
     <a className="news-card" href={item.link} target="_blank" rel="noopener noreferrer">
-      <div className="news-thumb">
-        {item.image ? (
-          // ảnh lấy thẳng từ trang nguồn
-          <img src={item.image} alt="" loading="lazy" referrerPolicy="no-referrer" />
-        ) : (
-          <span className="news-thumb-empty" aria-hidden="true">
-            <Newspaper size={36} />
-          </span>
-        )}
-        {item.tag && <span className="news-tag">{item.tag}</span>}
-      </div>
       <div className="news-body">
-        <span className="news-date">
-          <CalendarDays size={14} aria-hidden="true" /> {item.date}
-        </span>
+        <div className="news-top">
+          <span className="news-source">
+            <Newspaper size={16} aria-hidden="true" /> {item.source}
+          </span>
+          {item.tag && <span className="news-tag">{item.tag}</span>}
+        </div>
         <h3>{item.title}</h3>
-        <p>{item.excerpt}</p>
-        <span className="news-more">
-          Đọc tại {NEWS_SOURCE.shortName} <ExternalLink size={14} aria-hidden="true" />
-        </span>
+        <div className="news-foot">
+          <span className="news-date">
+            <CalendarDays size={14} aria-hidden="true" /> {item.date}
+          </span>
+          <span className="news-more">
+            Đọc bài <ExternalLink size={14} aria-hidden="true" />
+          </span>
+        </div>
       </div>
     </a>
   );

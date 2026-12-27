@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { ExternalLink, Info, Newspaper } from "lucide-react";
-import ClientNews from "@/components/ClientNews";
 import NewsCard from "@/components/NewsCard";
-import { getNews, NEWS_CATEGORIES, NEWS_SOURCE, type NewsCategory } from "@/lib/news";
+import { getNews, NEWS_CATEGORIES, newsWebUrl, type NewsCategory } from "@/lib/news";
 
 // dùng chung cho /tin-tuc và /tin-tuc/<chủ đề>
 export default async function NewsPage({ category }: { category: NewsCategory }) {
-  const items = await getNews(category.id, 12);
+  const items = await getNews(category, 12);
 
   return (
     <>
@@ -17,11 +16,8 @@ export default async function NewsPage({ category }: { category: NewsCategory })
           </span>
           <h1>Tin tức tâm lý học đường</h1>
           <p className="lead">
-            Tin mới về tư vấn tâm lý và công tác xã hội trường học, tự động cập nhật từ{" "}
-            <a href={NEWS_SOURCE.url} target="_blank" rel="noopener noreferrer">
-              {NEWS_SOURCE.name}
-            </a>
-            .
+            Tin mới về tư vấn học đường và sức khỏe tinh thần của học sinh, tự động gom từ các báo Việt Nam qua Google
+            News.
           </p>
         </div>
       </section>
@@ -41,10 +37,7 @@ export default async function NewsPage({ category }: { category: NewsCategory })
             ))}
           </nav>
 
-          {!items ? (
-            // server ko lấy được tin thì để trình duyệt tự lấy
-            <ClientNews categoryId={category.id} limit={12} />
-          ) : items.length > 0 ? (
+          {items && items.length > 0 ? (
             <div className="news-grid">
               {items.map((item) => (
                 <NewsCard key={item.id} item={item} />
@@ -54,9 +47,10 @@ export default async function NewsPage({ category }: { category: NewsCategory })
             <div className="news-empty">
               <Info size={28} aria-hidden="true" />
               <p>
-                Chưa có bài viết nào trong mục này. Bạn có thể xem trực tiếp tại{" "}
-                <a href={NEWS_SOURCE.listUrl} target="_blank" rel="noopener noreferrer">
-                  trang tin tức của Bộ GD&amp;ĐT
+                {items ? "Chưa có tin mới trong mục này." : "Tạm thời chưa tải được tin tức, bạn quay lại sau ít phút nhé."}{" "}
+                Bạn có thể xem trực tiếp trên{" "}
+                <a href={newsWebUrl(category)} target="_blank" rel="noopener noreferrer">
+                  Google News
                 </a>
                 .
               </p>
@@ -65,11 +59,11 @@ export default async function NewsPage({ category }: { category: NewsCategory })
 
           <div className="news-source-note">
             <p>
-              Nội dung thuộc bản quyền của {NEWS_SOURCE.name}. Website chỉ hiển thị tóm tắt, bấm vào từng tin để đọc bài
-              gốc.
+              Tin được gom tự động qua Google News, nội dung thuộc bản quyền của từng báo. Website chỉ hiện tiêu đề, bấm
+              vào tin để đọc bài gốc.
             </p>
-            <a className="btn btn-outline" href={NEWS_SOURCE.listUrl} target="_blank" rel="noopener noreferrer">
-              Xem tất cả tin tại trang của Bộ <ExternalLink size={16} aria-hidden="true" />
+            <a className="btn btn-outline" href={newsWebUrl(category)} target="_blank" rel="noopener noreferrer">
+              Xem thêm trên Google News <ExternalLink size={16} aria-hidden="true" />
             </a>
           </div>
         </div>
