@@ -13,18 +13,19 @@ const MAX_CHARS = 2000; // độ dài tối đa 1 tin
 const RATE_LIMIT = 15; // tối đa bao nhiêu tin...
 const RATE_WINDOW_MS = 60_000; // ...mỗi phút, mỗi IP
 
+// mỗi dòng (\n) hiện thành 1 tin nhắn riêng trong khung chat
 const ERROR_TEXT =
-  "Xin lỗi bạn, mình đang gặp trục trặc kỹ thuật nên chưa trả lời được. Bạn thử lại sau ít phút nhé. Nếu bạn đang cần hỗ trợ gấp, hãy gọi 111 (miễn phí, 24/7) hoặc tìm thầy cô, chuyên viên tâm lý của trường.";
+  "Xin lỗi bạn, mình đang trục trặc chút nên chưa trả lời được 😥\nBạn thử lại sau ít phút nhé.\nNếu đang cần hỗ trợ gấp, gọi 111 (miễn phí, 24/7) hoặc tìm thầy cô, chuyên viên tâm lý của trường nha.";
 const REFUSAL_TEXT =
-  "Mình chưa thể trả lời câu này. Nếu bạn đang có chuyện khó nói, chuyên viên tâm lý của trường luôn sẵn sàng lắng nghe, và bạn có thể chọn tham vấn ẩn danh.";
+  "Câu này mình chưa trả lời được rồi.\nNếu bạn đang có chuyện khó nói, chuyên viên tâm lý của trường luôn sẵn sàng nghe, ẩn danh cũng được nha: /tham-van";
 
 // Gemini chặn câu trả lời cho tin có dấu hiệu khủng hoảng -> vẫn động viên + đưa số khẩn cấp
 const CRISIS_FALLBACK =
-  "Mình rất tiếc vì bạn đang phải trải qua cảm giác nặng nề như vậy. Bạn không phải chịu đựng một mình đâu. Nếu bạn đang nghĩ đến việc làm hại bản thân hoặc đang gặp nguy hiểm, hãy gọi ngay 111 (miễn phí, 24/7) hoặc 115, và nói với một người lớn bạn tin tưởng ở gần bạn. Bạn cũng có thể gặp chuyên viên tâm lý của trường. Mình vẫn ở đây, bạn muốn kể thêm cho mình nghe không?";
+  "Mình rất tiếc vì bạn đang phải chịu cảm giác nặng nề như vậy.\nBạn không phải chịu đựng một mình đâu.\nNếu bạn đang nghĩ đến việc làm hại bản thân hoặc đang gặp nguy hiểm, gọi ngay 111 (miễn phí, 24/7) hoặc 115 nha.\nVà nói ngay với một người lớn bạn tin ở gần bạn, hoặc chuyên viên tâm lý của trường.\nMình vẫn ở đây, bạn muốn kể thêm cho mình nghe không?";
 
 // nhắc thêm cho AI khi tin nhắn có dấu hiệu khủng hoảng
 const CRISIS_REMINDER =
-  "Tin nhắn vừa rồi có thể chứa dấu hiệu khủng hoảng (tự hại, tự tử, bạo hành hoặc nguy hiểm). Hãy áp dụng mục 'Tình huống khẩn cấp' trong hướng dẫn.";
+  "Tin nhắn vừa rồi có thể chứa dấu hiệu khủng hoảng (tự hại, tự tử, bạo hành hoặc nguy hiểm). Hãy áp dụng mục 'Khi có nguy cơ' trong hướng dẫn.";
 
 // có ANTHROPIC_API_KEY thì dùng Claude, ko thì Gemini
 // muốn ép dùng Gemini thì đặt CHAT_PROVIDER=gemini
@@ -191,7 +192,7 @@ function geminiResponse(messages: ChatTurn[], crisis: boolean): Response {
         if (abort.signal.aborted) return;
         if (err instanceof GeminiBlocked) {
           const fallback = crisis ? CRISIS_FALLBACK : REFUSAL_TEXT;
-          send(sentText ? `\n\n${fallback}` : fallback);
+          send(sentText ? `\n${fallback}` : fallback);
         } else {
           console.error("[chat] Lỗi Gemini:", err);
           send(sentText ? `\n\n${ERROR_TEXT}` : ERROR_TEXT);

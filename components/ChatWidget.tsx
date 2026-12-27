@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { FormEvent, KeyboardEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { Lock, MessageCircleHeart, Phone, RotateCcw, Send, X } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
+import { linkParts, splitBubbles, typingDelay } from "@/lib/chatBubbles";
 import { detectCrisis } from "@/lib/safety";
 import { siteConfig } from "@/lib/siteConfig";
 
@@ -12,7 +14,8 @@ const OPEN_CHAT_EVENT = "open-chat";
 
 const WELCOME: Message = {
   role: "assistant",
-  content: `Chào bạn 👋 Mình là ${siteConfig.botName}, một bạn AI ở góc tâm lý học đường. Hôm nay của bạn thế nào? Có gì muốn kể thì cứ kể, mình nghe nè.`,
+  // mỗi dòng hiện thành 1 tin nhắn riêng
+  content: `Chào bạn 👋 Mình là ${siteConfig.botName}, một bạn AI ở góc tâm lý học đường.\nHôm nay của bạn thế nào? Có gì muốn kể thì cứ kể, mình nghe nè.`,
 };
 
 const SUGGESTIONS = [
@@ -51,6 +54,9 @@ export default function ChatWidget() {
   const [loading, setLoading] = useState(false);
   const [showCrisis, setShowCrisis] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
+  // tin AI đang trả lời: hiện từng tin nhắn ngắn một, giữa các tin có dấu "đang gõ"
+  const [revealAt, setRevealAt] = useState(-1); // vị trí tin đó trong messages
+  const [shown, setShown] = useState(0); // đã hiện bao nhiêu tin nhắn ngắn
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -73,9 +79,20 @@ export default function ChatWidget() {
     }
   }, [pending, loading]);
 
+  const revealing = revealAt >= 0 && revealAt < messages.length ? messages[revealAt] : null;
+  const revealParts = revealing ? splitBubbles(revealing.content, !(loading && revealAt === messages.length - 1)) : null;
+
+  // hiện tin nhắn kế tiếp sau một nhịp "đang gõ"
+  const nextBubble = revealParts && shown < revealParts.ready.length ? revealParts.ready[shown] : null;
+  useEffect(() => {
+    if (nextBubble === null) return;
+    const t = setTimeout(() => setShown((n) => n + 1), typingDelay(nextBubble, shown === 0));
+    return () => clearTimeout(t);
+  }, [nextBubble, shown, revealAt]);
+
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
-  }, [messages, open, showCrisis]);
+  }, [messages.length, shown, open, showCrisis]);
 
   useEffect(() => {
     if (open) inputRef.current?.focus();
@@ -89,6 +106,8 @@ export default function ChatWidget() {
 
     const history: Message[] = [...messages, { role: "user", content }];
     setMessages([...history, { role: "assistant", content: "" }]);
+    setRevealAt(history.length);
+    setShown(0);
     setInput("");
     setLoading(true);
 
@@ -124,7 +143,7 @@ export default function ChatWidget() {
       }
     } catch (err) {
       if ((err as Error).name !== "AbortError") {
-        appendToReply("Mất kết nối mạng, bạn kiểm tra lại rồi thử lại nhé.");
+        appendToReply("\nMất kết nối mạng, bạn kiểm tra lại rồi thử lại nhé.");
       }
     } finally {
       setLoading(false);
@@ -147,6 +166,8 @@ export default function ChatWidget() {
   function reset() {
     abortRef.current?.abort();
     setMessages([WELCOME]);
+    setRevealAt(-1);
+    setShown(0);
     setShowCrisis(false);
   }
 
@@ -205,25 +226,42 @@ export default function ChatWidget() {
           </div>
         )}
 
-        {messages.map((m, i) => (
-          <div key={i} className={`chat-row ${m.role}`}>
-            {m.role === "assistant" && (
+        {messages.map((m, i) => {
+          if (m.role === "user")
+            return (
+              <div key={i} className="chat-row user">
+                <div className="chat-bubble user">{m.content}</div>
+              </div>
+            );
+          // AI: mỗi dòng 1 tin nhắn ngắn, tin đang trả lời thì hiện dần từng tin
+          const live = i === revealAt && revealParts;
+          const parts = live ? revealParts.ready.slice(0, shown) : splitBubbles(m.content, true).ready;
+          const typing = live ? shown < revealParts.ready.length || revealParts.typing : false;
+          if (!parts.length && !typing) return null;
+          return (
+            <div key={i} className="chat-row assistant">
               <span className="chat-row-avatar" aria-hidden="true">
                 <LogoMark size={28} />
               </span>
-            )}
-            <div className={`chat-bubble ${m.role}`}>
-              {m.content ||
-                (loading && i === messages.length - 1 ? (
-                  <span className="typing" aria-label="Đang trả lời">
-                    <span />
-                    <span />
-                    <span />
-                  </span>
-                ) : null)}
+              <div className="chat-stack">
+                {parts.map((t, j) => (
+                  <div key={j} className={`chat-bubble assistant ${live ? "is-new" : ""}`}>
+                    <BubbleText text={t} />
+                  </div>
+                ))}
+                {typing && (
+                  <div className="chat-bubble assistant">
+                    <span className="typing" aria-label="Đang trả lời">
+                      <span />
+                      <span />
+                      <span />
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
 
         {messages.length === 1 && (
           <div className="chat-suggestions">
@@ -256,5 +294,23 @@ export default function ChatWidget() {
         {siteConfig.botName} là AI, chỉ hỗ trợ ban đầu và không thay thế chuyên viên tâm lý.
       </p>
     </section>
+  );
+}
+
+// chữ trong 1 tin nhắn, đường dẫn trong web (/tham-van…) thành nút bấm
+// dùng Link để ko tải lại trang, khung chat vẫn giữ cuộc trò chuyện
+function BubbleText({ text }: { text: string }) {
+  return (
+    <>
+      {linkParts(text).map((p, k) =>
+        "href" in p ? (
+          <Link key={k} href={p.href} className="chat-link">
+            {p.label}
+          </Link>
+        ) : (
+          <span key={k}>{p.text}</span>
+        ),
+      )}
+    </>
   );
 }

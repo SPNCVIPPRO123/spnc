@@ -2010,6 +2010,52 @@ button {
 .typing {
   padding: 6px 2px;
 }
+/* khung chat: mấy tin nhắn ngắn liền nhau như bạn bè nhắn */
+.chat-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 82%;
+  min-width: 0;
+}
+.chat-stack .chat-bubble {
+  max-width: 100%;
+}
+.chat-stack .chat-bubble.assistant:not(:last-child) {
+  border-bottom-left-radius: 18px;
+}
+.chat-stack .chat-bubble.assistant + .chat-bubble.assistant {
+  border-top-left-radius: 8px;
+}
+.chat-bubble.is-new {
+  animation: chat-bubble-in 0.2s ease-out;
+}
+@keyframes chat-bubble-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.chat-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 10px;
+  margin: 0 2px;
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+.chat-link:hover {
+  background: var(--brand-100);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-bubble.is-new {
+    animation: none;
+  }
+}
 
 .chat-suggestions {
   display: flex;
