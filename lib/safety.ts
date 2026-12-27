@@ -26,6 +26,18 @@ const CRISIS_KEYWORDS = [
   "bị hiếp",
   "bị quấy rối",
   "bị đánh đập",
+  // teen code (chatbot nhắn teen code nên HS cũng hay nhắn lại kiểu này)
+  "mún chết",
+  "muốn chớt",
+  "mún chớt",
+  "chết quách",
+  "treo cổ",
+  "hông muốn sống",
+  "hổng muốn sống",
+  "hông mún sống",
+  "khum muốn sống",
+  "khum mún sống",
+  "không mún sống",
 ];
 
 // không dấu: chỉ dùng cụm dài, cụm ngắn dễ nhầm
@@ -44,6 +56,17 @@ const CRISIS_KEYWORDS_NO_DIACRITICS = [
   "nhay lau",
   "bi bao hanh",
   "bi xam hai",
+  // teen code ko dấu
+  "mun chet",
+  "chet quach",
+  "khong mun song",
+  "ko mun song",
+  "k mun song",
+  "khum muon song",
+  "khum mun song",
+  "hok muon song",
+  "hok mun song",
+  "hem muon song",
 ];
 
 function normalize(text: string): string {

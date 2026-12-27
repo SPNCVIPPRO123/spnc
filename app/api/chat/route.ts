@@ -15,11 +15,13 @@ const RATE_WINDOW_MS = 60_000; // ...mỗi phút, mỗi IP
 
 // mỗi dòng (\n) hiện thành 1 tin nhắn riêng trong khung chat
 const ERROR_TEXT =
-  "Xin lỗi bạn, mình đang trục trặc chút nên chưa trả lời được 😥\nBạn thử lại sau ít phút nhé.\nNếu đang cần hỗ trợ gấp, gọi 111 (miễn phí, 24/7) hoặc tìm thầy cô, chuyên viên tâm lý của trường nha.";
+  "Huhu, mình đang trục trặc xíu nên chưa trả lời được 😥\nBạn thử lại sau ít phút nha.\nNếu đang cần hỗ trợ gấp, gọi 111 (miễn phí, 24/7) hoặc tìm thầy cô, chuyên viên tâm lý của trường nha.";
 // đang trả lời thì bị ngắt (mạng rớt, lỗi giữa chừng)
 const CUT_TEXT = "Ơ, mình bị ngắt giữa chừng mất rồi 😅\nBạn gửi lại tin vừa rồi giúp mình nha.";
+// Gemini tự chặn khi đã trả lời được 1 đoạn (tin bình thường): nói tiếp cho tự nhiên, ko nối câu từ chối vào
+const BLOCKED_MID_TEXT = "Ơ, mình bị lag xíu nên chưa nói hết 😅\nBạn kể tiếp cho mình nghe nha?";
 const REFUSAL_TEXT =
-  "Câu này mình chưa trả lời được rồi.\nNếu bạn đang có chuyện khó nói, chuyên viên tâm lý của trường luôn sẵn sàng nghe, ẩn danh cũng được nha: /tham-van";
+  "Câu này mình chưa trả lời được rồi 🥲\nNếu bạn đang có chuyện khó nói, chuyên viên tâm lý của trường luôn sẵn sàng nghe, ẩn danh cũng được nha: /tham-van";
 
 // Gemini chặn câu trả lời cho tin có dấu hiệu khủng hoảng -> vẫn động viên + đưa số khẩn cấp
 const CRISIS_FALLBACK =
@@ -27,7 +29,7 @@ const CRISIS_FALLBACK =
 
 // nhắc thêm cho AI khi tin nhắn có dấu hiệu khủng hoảng
 const CRISIS_REMINDER =
-  "Tin nhắn vừa rồi có thể chứa dấu hiệu khủng hoảng (tự hại, tự tử, bạo hành hoặc nguy hiểm). Hãy áp dụng mục 'Khi có nguy cơ' trong hướng dẫn.";
+  "Tin nhắn vừa rồi có thể chứa dấu hiệu khủng hoảng (tự hại, tự tử, bạo hành hoặc nguy hiểm). Hãy áp dụng mục 'Khi có nguy cơ' trong hướng dẫn: lượt này bắt buộc có một tin ghi rõ số 111 (miễn phí, 24/7), không teen code, không emoji vui.";
 
 // có ANTHROPIC_API_KEY thì dùng Claude, ko thì Gemini
 // muốn ép dùng Gemini thì đặt CHAT_PROVIDER=gemini
@@ -89,7 +91,7 @@ export async function POST(req: Request) {
 
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
   if (isRateLimited(ip)) {
-    return new Response("Bạn gửi tin nhắn hơi nhanh, đợi một chút rồi thử lại nhé.", { status: 429 });
+    return new Response("Từ từ thôi bạn ơi, mình đọc hổng kịp 😆\nĐợi xíu rồi nhắn lại nha.", { status: 429 });
   }
 
   let body: unknown;
@@ -193,8 +195,9 @@ function geminiResponse(messages: ChatTurn[], crisis: boolean): Response {
       } catch (err) {
         if (abort.signal.aborted) return;
         if (err instanceof GeminiBlocked) {
-          const fallback = crisis ? CRISIS_FALLBACK : REFUSAL_TEXT;
-          send(sentText ? `\n${fallback}` : fallback);
+          console.warn("[chat] Gemini chặn câu trả lời:", err.message);
+          if (crisis) send(sentText ? `\n${CRISIS_FALLBACK}` : CRISIS_FALLBACK);
+          else send(sentText ? `\n${BLOCKED_MID_TEXT}` : REFUSAL_TEXT);
         } else {
           console.error("[chat] Lỗi Gemini:", err);
           send(sentText ? `\n${CUT_TEXT}` : ERROR_TEXT);

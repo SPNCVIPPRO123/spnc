@@ -20,14 +20,14 @@ const WIDE = 640; // rộng hơn mới kéo được khung chat, điện thoại
 const WELCOME: Message = {
   role: "assistant",
   // mỗi dòng hiện thành 1 tin nhắn riêng
-  content: `Chào bạn 👋 Mình là ${siteConfig.botName}, một bạn AI ở góc tâm lý học đường.\nHôm nay của bạn thế nào? Có gì muốn kể thì cứ kể, mình nghe nè.`,
+  content: `Hellu bạn 👋 Mình là ${siteConfig.botName}, một bạn AI ở góc tâm lý học đường nè.\nHôm nay của bạn thế nào, vui hay hơi tụt mood xíu? Kể mình nghe nha ✨`,
 };
 
 const SUGGESTIONS = [
-  "Tâm lý học đường là gì?",
-  "Dạo này mình áp lực chuyện học quá",
-  "Mình có thể gặp chuyên viên tâm lý ẩn danh không?",
-  "Mình hay bị bạn bè trêu chọc",
+  "Tâm lý học đường là gì dị?",
+  "Dạo này áp lực chuyện học quá trời 😮‍💨",
+  "Gặp chuyên viên tâm lý ẩn danh được hông?",
+  "Mình hay bị bạn bè trêu chọc 😞",
 ];
 
 // nút mở khung chat, trang nào cũng dùng được
