@@ -66,6 +66,7 @@ export default function ChatWidget() {
   const [side, setSide] = useState<Side>("right"); // bong bóng đang bám mép nào, khung chat mở cùng phía
   const [unread, setUnread] = useState(0);
   const [invite, setInvite] = useState(false);
+  const [preview, setPreview] = useState(false); // dòng xem trước tin mới cạnh bong bóng
   const [panelPos, setPanelPos] = useState<XY | null>(null);
   const [view, setView] = useState<{ w: number; h: number } | null>(null);
   const panelRef = useRef<HTMLElement>(null);
@@ -139,6 +140,7 @@ export default function ChatWidget() {
     if (!open) return;
     setUnread(0);
     setInvite(false);
+    setPreview(false);
     save(SEEN_KEY, 1);
   }, [open]);
 
@@ -147,10 +149,26 @@ export default function ChatWidget() {
   useEffect(() => {
     if (wasLoading.current && !loading && !open) {
       const last = messages[messages.length - 1];
-      if (last?.role === "assistant") setUnread(splitBubbles(last.content, true).ready.length);
+      if (last?.role === "assistant") {
+        setUnread(splitBubbles(last.content, true).ready.length);
+        setPreview(true);
+      }
     }
     wasLoading.current = loading;
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // dòng xem trước tự ẩn sau chút hoặc khi em chạm/cuộn/gõ (số tin mới vẫn giữ trên bong bóng)
+  useEffect(() => {
+    if (!preview) return;
+    const hide = () => setPreview(false);
+    const t = setTimeout(hide, 7000);
+    const events = ["pointerdown", "keydown", "scroll"] as const;
+    for (const ev of events) window.addEventListener(ev, hide, { once: true, passive: true });
+    return () => {
+      clearTimeout(t);
+      for (const ev of events) window.removeEventListener(ev, hide);
+    };
+  }, [preview]);
 
   // nắm thanh tiêu đề để kéo khung chat (máy tính)
   function panelHeight(vh: number) {
@@ -260,11 +278,11 @@ export default function ChatWidget() {
 
   if (!open) {
     const last = messages[messages.length - 1];
-    const preview = unread && last ? splitBubbles(last.content, true).ready[0] : null;
-    const hint = preview
-      ? preview.length > 70
-        ? `${preview.slice(0, 68)}…`
-        : preview
+    const first = preview && unread && last ? splitBubbles(last.content, true).ready[0] : null;
+    const hint = first
+      ? first.length > 70
+        ? `${first.slice(0, 68)}…`
+        : first
       : invite
         ? "Cần người lắng nghe? Bấm vào mình nè 💬"
         : null;
