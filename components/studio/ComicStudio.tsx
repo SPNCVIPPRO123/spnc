@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Columns3,
   Copy,
   Eye,
   EyeOff,
@@ -24,6 +25,7 @@ import type { ComicResult } from "@/app/chuyen-vien/truyen/actions";
 import { toStory, type Actor, type Bubble, type Panel, type Phone, type StudioStory } from "@/lib/comics";
 import { CHARACTER_KEYS, LIMITS, SCENE_KEYS, SCENE_LABELS, publishProblems } from "@/lib/comicStudio";
 import StudioGuide from "@/components/studio/StudioGuide";
+import StudioSplitter from "@/components/studio/StudioSplitter";
 import { MOODS, type MoodKey } from "@/lib/moods";
 
 type Sec = "intro" | "ending" | number;
@@ -56,6 +58,30 @@ function secName(s: StudioStory, sec: Sec) {
   return `Lựa chọn ${sec + 1}: ${s.options[sec]?.label || "(chưa có chữ)"}`;
 }
 
+// độ rộng mặc định (px) của 3 cột kéo được; khung tranh ở giữa lấy phần còn lại
+type Layout = { side: number; palette: number; props: number };
+const DEFAULT_LAYOUT: Layout = { side: 290, palette: 200, props: 260 };
+const COL_LIMITS: Record<keyof Layout, [number, number]> = { side: [220, 560], palette: [150, 420], props: [220, 560] };
+const CANVAS_MIN = 320; // khung tranh ko nhỏ hơn
+const SPLIT = 16; // bề rộng thanh kéo
+const LAYOUT_KEY = "mochi-studio-layout";
+const LAYOUT_KEYS = Object.keys(DEFAULT_LAYOUT) as (keyof Layout)[];
+
+// màn hình hẹp hơn tổng độ rộng đã chỉnh -> co bớt (cột trái, rồi cột phải, rồi kho hình) cho khung tranh còn ≥ CANVAS_MIN
+// ko sửa độ rộng đã lưu, màn hình rộng lại thì trở về như đã chỉnh
+function fitLayout(pref: Layout, bodyW: number | null, propsInRow: boolean): Layout {
+  if (!bodyW) return pref;
+  const out = { ...pref };
+  const need = () => out.side + SPLIT + out.palette + SPLIT + CANVAS_MIN + (propsInRow ? SPLIT + out.props : 0);
+  const order: (keyof Layout)[] = propsInRow ? ["side", "props", "palette"] : ["side", "palette"];
+  for (const k of order) {
+    const over = need() - bodyW;
+    if (over <= 0) break;
+    out[k] = Math.max(COL_LIMITS[k][0], out[k] - over);
+  }
+  return out;
+}
+
 export default function ComicStudio({
   id,
   initial,
@@ -78,6 +104,61 @@ export default function ComicStudio({
   const [preview, setPreview] = useState(false);
   const artRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ sec: Sec; pi: number; type: "actor" | "bubble"; index: number; sx: number; sy: number; ox: number; oy: number; rect: DOMRect } | null>(null);
+
+  // độ rộng các cột (kéo thanh giữa các cột để đổi), nhớ trong trình duyệt cho lần sau
+  const [layout, setLayout] = useState<Layout>(DEFAULT_LAYOUT);
+  const layoutLoaded = useRef(false);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  // bề rộng vùng làm việc + cột Nội dung khung có nằm cùng hàng ko (màn ≥ 1251px)
+  const [screen, setScreen] = useState<{ bodyW: number | null; propsInRow: boolean }>({ bodyW: null, propsInRow: true });
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LAYOUT_KEY) ?? "null");
+      if (saved && LAYOUT_KEYS.every((k) => Number.isFinite(saved[k]))) {
+        const clamp = (k: keyof Layout) => Math.min(Math.max(Math.round(saved[k]), COL_LIMITS[k][0]), COL_LIMITS[k][1]);
+        setLayout({ side: clamp("side"), palette: clamp("palette"), props: clamp("props") });
+      }
+    } catch {
+      // trình duyệt chặn lưu thì thôi, dùng mặc định
+    }
+    layoutLoaded.current = true;
+  }, []);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const measure = () =>
+      setScreen({ bodyW: Math.round(el.getBoundingClientRect().width), propsInRow: window.matchMedia("(min-width: 1251px)").matches });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!layoutLoaded.current) return;
+    try {
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+    } catch {
+      // ko lưu được cũng ko sao
+    }
+  }, [layout]);
+  const setCol = (k: keyof Layout) => (px: number) => setLayout((l) => ({ ...fitLayout(l, screen.bodyW, screen.propsInRow), [k]: px }));
+  const resetCol = (k: keyof Layout) => () => setLayout((l) => ({ ...l, [k]: DEFAULT_LAYOUT[k] }));
+  const layoutChanged = LAYOUT_KEYS.some((k) => layout[k] !== DEFAULT_LAYOUT[k]);
+  // độ rộng đang hiện (đã co cho vừa màn hình)
+  const cols = fitLayout(layout, screen.bodyW, screen.propsInRow);
+  // kéo tới đâu thì khung tranh vẫn còn ≥ CANVAS_MIN
+  const room = () => {
+    const bodyW = bodyRef.current?.getBoundingClientRect().width ?? screen.bodyW ?? 1200;
+    const inRow = window.matchMedia("(min-width: 1251px)").matches;
+    const used = cols.side + SPLIT + cols.palette + SPLIT + CANVAS_MIN + (inRow ? SPLIT + cols.props : 0);
+    return bodyW - used; // còn dư bao nhiêu px
+  };
+  const limitsOf = (k: keyof Layout) => () => ({ min: COL_LIMITS[k][0], max: Math.min(COL_LIMITS[k][1], cols[k] + room()) });
+  const layoutStyle = {
+    "--studio-side": `${cols.side}px`,
+    "--studio-palette": `${cols.palette}px`,
+    "--studio-props": `${cols.props}px`,
+  } as CSSProperties;
 
   const panels = panelsOf(story, sec);
   const panel: Panel | undefined = panels[pi];
@@ -318,7 +399,7 @@ export default function ComicStudio({
   const bubble = sel?.type === "bubble" ? panel?.bubbles?.[sel.index] : undefined;
 
   return (
-    <div className="studio">
+    <div className="studio" style={layoutStyle}>
       {/* thanh trên */}
       <div className="studio-top">
         {/* chuyển trang trong tab (tải lại trang là bị đăng xuất), chưa lưu thì hỏi trước */}
@@ -334,6 +415,11 @@ export default function ComicStudio({
         <span className={`studio-status ${published ? "is-live" : "is-draft"}`}>{published ? "Đã đăng" : "Bản nháp"}</span>
         {dirty && <span className="studio-dirty">Chưa lưu</span>}
         <div className="studio-top-actions">
+          {layoutChanged && (
+            <button type="button" className="btn btn-outline btn-sm studio-layout-reset" onClick={() => setLayout(DEFAULT_LAYOUT)} title="Đưa độ rộng các cột về như ban đầu">
+              <Columns3 size={16} aria-hidden="true" /> Bố cục mặc định
+            </button>
+          )}
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setPreview(true)}>
             <Eye size={16} aria-hidden="true" /> Xem thử
           </button>
@@ -372,7 +458,7 @@ export default function ComicStudio({
 
       <StudioGuide />
 
-      <div className="studio-body">
+      <div className="studio-body" ref={bodyRef}>
         {/* cột trái: thông tin truyện + các phần */}
         <aside className="studio-side">
           <h2>Thông tin truyện</h2>
@@ -465,6 +551,15 @@ export default function ComicStudio({
         </aside>
 
         {/* các khung của phần đang chọn */}
+        <StudioSplitter
+          label="Độ rộng cột Thông tin truyện"
+          side="left"
+          value={cols.side}
+          limits={limitsOf("side")}
+          onChange={setCol("side")}
+          onReset={resetCol("side")}
+        />
+
         <section className="studio-main">
           <div className="studio-strip-head">
             <h2>{secName(story, sec)}</h2>
@@ -565,11 +660,30 @@ export default function ComicStudio({
                 </div>
               </div>
 
+              <StudioSplitter
+                label="Độ rộng cột Phông nền, nhân vật"
+                side="left"
+                value={cols.palette}
+                limits={limitsOf("palette")}
+                onChange={setCol("palette")}
+                onReset={resetCol("palette")}
+              />
+
               {/* khung đang làm */}
               <div className="studio-canvas" onDragOver={(e) => e.preventDefault()} onDrop={onDrop} onPointerDown={() => setSel(null)}>
                 <ComicPanel panel={panel} edit={{ selected: sel, onGrab, artRef }} />
                 <p className="survey-muted small">Kéo nhân vật, bong bóng để đổi chỗ. Bấm vào để chọn và sửa ở cột bên phải.</p>
               </div>
+
+              <StudioSplitter
+                label="Độ rộng cột Nội dung khung"
+                side="right"
+                value={cols.props}
+                limits={limitsOf("props")}
+                onChange={setCol("props")}
+                onReset={resetCol("props")}
+                className="studio-split-props"
+              />
 
               {/* thuộc tính */}
               <div className="studio-props">

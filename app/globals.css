@@ -4142,11 +4142,67 @@ body:has(.call) .chat-head {
   padding-left: 1.2em;
   font-weight: 500;
 }
+/* độ rộng cột lấy từ biến (CV kéo thanh giữa các cột, xem ComicStudio.tsx: màn hẹp thì tự co cho vừa) */
 .studio-body {
   display: grid;
-  grid-template-columns: 290px minmax(0, 1fr);
-  gap: 18px;
+  grid-template-columns: var(--studio-side, 290px) 16px minmax(0, 1fr);
+  gap: 0;
   align-items: start;
+}
+/* thanh kéo giữa các cột */
+.studio-split {
+  align-self: stretch;
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.studio-split::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: var(--line);
+  opacity: 0.7;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.studio-split-grip {
+  position: sticky;
+  top: 45vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 56px;
+  margin: 40px auto 0;
+  border: 1.5px solid var(--brand-400);
+  border-radius: 999px;
+  background: var(--brand-50);
+  color: var(--brand);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.studio-split:hover::before,
+.studio-split:focus-visible::before,
+body.is-col-resizing .studio-split:active::before {
+  background: var(--brand-400);
+  opacity: 1;
+}
+.studio-split:hover .studio-split-grip,
+.studio-split:focus-visible .studio-split-grip,
+body.is-col-resizing .studio-split:active .studio-split-grip {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+body.is-col-resizing,
+body.is-col-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
 }
 .studio-side {
   display: flex;
@@ -4369,8 +4425,8 @@ body:has(.call) .chat-head {
 }
 .studio-editor {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) 260px;
-  gap: 16px;
+  grid-template-columns: var(--studio-palette, 200px) 16px minmax(0, 1fr) 16px var(--studio-props, 260px);
+  gap: 0;
   align-items: start;
 }
 .studio-palette,
@@ -4387,9 +4443,10 @@ body:has(.call) .chat-head {
   margin: 0;
   font-size: 1rem;
 }
+/* cột kéo rộng ra thì hiện thêm hình mỗi hàng */
 .studio-scenes {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
   gap: 6px;
 }
 .studio-scene {
@@ -4418,7 +4475,7 @@ body:has(.call) .chat-head {
 }
 .studio-chars {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
   gap: 6px;
 }
 .studio-char {
@@ -4646,8 +4703,13 @@ body:has(.call) .chat-head {
   margin: 8px 0 16px;
 }
 @media (max-width: 1250px) {
+  /* cột Nội dung khung xuống dưới khung tranh */
   .studio-editor {
-    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-columns: var(--studio-palette, 200px) 16px minmax(0, 1fr);
+    row-gap: 16px;
+  }
+  .studio-split-props {
+    display: none;
   }
   .studio-props {
     grid-column: 1 / -1;
@@ -4657,6 +4719,11 @@ body:has(.call) .chat-head {
   .studio-body,
   .studio-editor {
     grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .studio-split,
+  .studio-layout-reset {
+    display: none;
   }
   .studio-side {
     position: static;
