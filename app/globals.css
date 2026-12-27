@@ -2499,6 +2499,16 @@ button {
   font-weight: 800;
   text-align: center;
 }
+.booking-sheet-note {
+  margin: -4px 0 14px;
+}
+.booking-sheet-note svg {
+  vertical-align: -2px;
+}
+.booking-sheet-note a {
+  font-weight: 600;
+  white-space: nowrap;
+}
 .login-reason {
   display: grid;
   gap: 10px;

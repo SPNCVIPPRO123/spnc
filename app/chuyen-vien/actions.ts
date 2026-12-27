@@ -13,6 +13,7 @@ import {
   removeLater,
   resyncAllLater,
   saveSheetSettings,
+  syncAppointmentLater,
   syncLater,
 } from "@/lib/sheetSync";
 import { resetQuestion, saveQuestionTexts } from "@/lib/questionStore";
@@ -46,7 +47,10 @@ export async function updateAppointment(form: FormData) {
   const status: AppointmentStatus | null =
     raw === "xac-nhan" || raw === "huy" || raw === "xong" ? raw : null;
   const note = String(form.get("staff_note") ?? "").replace(/\s+/g, " ").trim().slice(0, STAFF_NOTE_MAX);
-  if (status) await setAppointmentStatus(id, status, note || null);
+  if (status) {
+    await setAppointmentStatus(id, status, note || null);
+    syncAppointmentLater(id);
+  }
   const back = String(form.get("loc") ?? "");
   redirect(`/chuyen-vien/lich-hen${/^[a-z-]+$/.test(back) ? `?loc=${back}` : ""}`);
 }

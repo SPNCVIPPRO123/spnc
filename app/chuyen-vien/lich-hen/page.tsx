@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Check, CheckCheck, Video, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, ExternalLink, FileSpreadsheet, Video, X } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
 import { formatTime } from "@/components/StaffBadges";
 import { hasDatabase } from "@/lib/db";
 import { isStaff, isStaffConfigured } from "@/lib/staffAuth";
 import { BOOKING, MODE_LABELS, STAFF_NOTE_MAX, STATUS_LABELS, formatSlot } from "@/lib/booking";
 import { listAppointments, type StaffFilter } from "@/lib/bookingData";
+import { sheetConfig } from "@/lib/sheetSync";
 import { callTiming, opensAtLabel } from "@/lib/videoCall";
 import { openCallNowAction, updateAppointment } from "../actions";
 
@@ -25,7 +26,8 @@ export default async function StaffAppointmentsPage({ searchParams }: { searchPa
 
   const params = await searchParams;
   const filter: StaffFilter = FILTERS.some((f) => f.id === params.loc) ? (params.loc as StaffFilter) : "sap-toi";
-  const { rows, counts } = await listAppointments(filter);
+  const [{ rows, counts }, sheetCfg] = await Promise.all([listAppointments(filter), sheetConfig()]);
+  const sheetLink = sheetCfg?.link?.startsWith("https://docs.google.com/") ? sheetCfg.link : undefined;
   const now = Date.now();
 
   return (
@@ -47,6 +49,21 @@ export default async function StaffAppointmentsPage({ searchParams }: { searchPa
           </p>
         </div>
       </div>
+
+      {sheetCfg && (
+        <p className="survey-muted small booking-sheet-note">
+          <FileSpreadsheet size={15} aria-hidden="true" /> Lịch hẹn tự lưu sang Excel online, trang tính “Lịch hẹn”, mỗi
+          lần học sinh đặt, hủy hay chuyên viên cập nhật.
+          {sheetLink && (
+            <>
+              {" "}
+              <a href={sheetLink} target="_blank" rel="noopener noreferrer">
+                Mở Excel online <ExternalLink size={13} aria-hidden="true" />
+              </a>
+            </>
+          )}
+        </p>
+      )}
 
       <nav className="staff-filters" aria-label="Lọc lịch hẹn">
         {FILTERS.map((f) => (

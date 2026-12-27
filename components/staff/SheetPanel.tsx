@@ -10,12 +10,13 @@ type Props = {
   status: SheetStatus | null;
   pressed?: string; // ?sheet=<code> sau khi bấm nút
   count?: number;
+  appointments?: number; // số lịch hẹn vừa lưu (trang "Lịch hẹn")
   link?: string;
 };
 
 const KIND = { "tu-dong": "tự lưu phiếu mới", nut: "bấm nút" } as Record<string, string>;
 
-export default function SheetPanel({ enabled, status, pressed, count, link }: Props) {
+export default function SheetPanel({ enabled, status, pressed, count, appointments, link }: Props) {
   const open = link && (
     <a className="btn btn-soft btn-sm" href={link} target="_blank" rel="noopener noreferrer">
       <ExternalLink size={16} aria-hidden="true" /> Mở Excel online
@@ -43,7 +44,7 @@ export default function SheetPanel({ enabled, status, pressed, count, link }: Pr
     if (pressed === "ok")
       return (
         <div className="staff-sheet is-ok" role="status">
-          <p>{sheetMessage("ok", { n: count ?? status?.count ?? 0 })}</p>
+          <p>{sheetMessage("ok", { n: count ?? status?.count ?? 0, appointments })}</p>
           {open}
         </div>
       );

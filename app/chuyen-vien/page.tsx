@@ -92,6 +92,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const today = todayVN();
   const sheet = typeof params.sheet === "string" ? params.sheet : undefined;
   const sheetCount = typeof params.n === "string" ? params.n : undefined;
+  const sheetAppointments = typeof params.lh === "string" ? Number(params.lh) || 0 : undefined;
   const noi = typeof params.noi === "string" ? params.noi.slice(0, 40) : undefined;
   const sheetCfg = await sheetConfig();
   const sheetLink = sheetCfg?.link?.startsWith("https://docs.google.com/") ? sheetCfg.link : undefined;
@@ -191,6 +192,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           status={sheetCfg ? await sheetStatus() : null}
           pressed={sheet}
           count={sheetCount ? Number(sheetCount) || 0 : undefined}
+          appointments={sheetAppointments}
           link={sheetLink}
         />
       )}

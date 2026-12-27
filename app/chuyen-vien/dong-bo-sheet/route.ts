@@ -13,5 +13,6 @@ export async function POST(req: Request) {
   const back = new URL("/chuyen-vien", req.url);
   back.searchParams.set("sheet", res.code);
   if (res.ok) back.searchParams.set("n", String(res.count ?? 0));
+  if (res.ok && res.appointments !== undefined) back.searchParams.set("lh", String(res.appointments));
   return Response.redirect(back, 303);
 }

@@ -43,7 +43,8 @@ export async function takenSlots(): Promise<Record<string, number>> {
   return Object.fromEntries(rows.map((r) => [new Date(r.starts_at).toISOString(), r.n]));
 }
 
-export type BookResult = "ok" | "full" | "limit" | "duplicate";
+// đặt được thì trả mã lịch hẹn (để chép sang Excel online)
+export type BookResult = { id: string } | "full" | "limit" | "duplicate";
 
 export async function bookAppointment(
   studentId: string,
@@ -65,13 +66,14 @@ export async function bookAppointment(
   if (own.active >= BOOKING.maxActivePerStudent) return "limit";
 
   // check còn chỗ + insert trong cùng 1 câu lệnh
+  const id = randomUUID();
   const rows = await q`
     INSERT INTO appointments (id, student_id, starts_at, mode, contact, note)
-    SELECT ${randomUUID()}, ${studentId}, ${startsAt}, ${mode}, ${contact}, ${note}
+    SELECT ${id}, ${studentId}, ${startsAt}, ${mode}, ${contact}, ${note}
     WHERE (SELECT count(*) FROM appointments WHERE starts_at = ${startsAt} AND status IN ('cho', 'xac-nhan'))
           < ${BOOKING.perSlot}
     RETURNING id`;
-  return rows.length ? "ok" : "full";
+  return rows.length ? { id } : "full";
 }
 
 export async function ownAppointments(studentId: string): Promise<Appointment[]> {
@@ -81,6 +83,13 @@ export async function ownAppointments(studentId: string): Promise<Appointment[]>
     WHERE student_id = ${studentId}
     ORDER BY (status IN ('cho', 'xac-nhan') AND starts_at > now()) DESC, starts_at DESC
     LIMIT 50`) as Appointment[];
+}
+
+// mã các lịch hẹn của 1 HS (xóa tài khoản thì xóa luôn trên Excel online)
+export async function appointmentIdsOf(studentId: string): Promise<string[]> {
+  const q = await db();
+  const rows = (await q`SELECT id FROM appointments WHERE student_id = ${studentId}`) as { id: string }[];
+  return rows.map((r) => r.id);
 }
 
 export async function cancelOwnAppointment(studentId: string, id: string) {

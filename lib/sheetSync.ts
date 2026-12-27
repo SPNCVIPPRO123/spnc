@@ -5,7 +5,8 @@ import type { SubmissionRow } from "@/lib/staffData";
 import { sortByLevel } from "@/lib/exportWorkbook";
 import { checkWebhookUrl, classifyHtml, type SheetResult } from "@/lib/sheetMessages";
 import { getQuestionTexts } from "@/lib/questionStore";
-import { SHEET_FORMAT, sheetQuestions, sheetRow, sheetTabs } from "@/lib/sheetRows";
+import { SHEET_FORMAT, sheetQuestions, sheetRow, sheetTabs, type SheetTab } from "@/lib/sheetRows";
+import { APPOINTMENT_TAB, appointmentRow, type AppointmentSheetSource } from "@/lib/appointmentSheet";
 
 // lưu phiếu sang Excel online (Google Sheets) qua Apps Script (code + cách cài ở google-sheets/)
 // cần link Web app (/exec) + mã bí mật (trùng SECRET trong script). 2 chỗ đặt được:
@@ -73,7 +74,13 @@ export async function hasSavedSecret(): Promise<boolean> {
 
 export type { SheetCode, SheetResult } from "@/lib/sheetMessages";
 
-async function post(cfg: SheetConfig, body: Record<string, unknown>, timeoutMs: number): Promise<SheetResult> {
+// tabs: các trang việc này đụng tới (mặc định các trang phiếu khảo sát)
+async function post(
+  cfg: SheetConfig,
+  body: Record<string, unknown>,
+  timeoutMs: number,
+  tabs?: SheetTab[],
+): Promise<SheetResult> {
   const { url, secret } = cfg;
   const badUrl = checkWebhookUrl(url);
   if (badUrl) return badUrl;
@@ -82,7 +89,7 @@ async function post(cfg: SheetConfig, body: Record<string, unknown>, timeoutMs: 
     const res = await fetch(url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ ...body, secret, v: SHEET_FORMAT, tabs: sheetTabs(await getQuestionTexts()) }),
+      body: JSON.stringify({ ...body, secret, v: SHEET_FORMAT, tabs: tabs ?? sheetTabs(await getQuestionTexts()) }),
       signal: AbortSignal.timeout(timeoutMs),
       cache: "no-store",
     });
@@ -201,11 +208,61 @@ export function removeLater(id: string) {
   after(() => quiet(removeFromSheet(id)));
 }
 
-// nút "Lưu vào Excel online": xóa các trang rồi ghi lại hết từ DB (tối đa 5000 phiếu mới nhất)
-// phiếu khẩn cấp, có nguy cơ lên đầu giống file Excel
+// ---------- lịch hẹn: trang "Lịch hẹn" ----------
+
+async function loadAppointments(id?: string): Promise<AppointmentSheetSource[]> {
+  if (!sql) return [];
+  await ensureSchema();
+  return (await sql`
+    SELECT a.id, a.starts_at, a.mode, a.contact, a.note, a.status, a.staff_note, a.created_at, a.updated_at, s.nickname
+    FROM appointments a LEFT JOIN students s ON s.id = a.student_id
+    WHERE (${id ?? null}::text IS NULL OR a.id = ${id ?? null})
+    ORDER BY a.created_at DESC
+    LIMIT 5000`) as AppointmentSheetSource[];
+}
+
+// chép 1 lịch hẹn (mới đặt, hủy, CV xác nhận / nhắn / đã tư vấn). Ko còn trong DB thì xóa khỏi Sheets
+// chỉ gửi trang "Lịch hẹn", ko đụng tới các trang phiếu khảo sát
+export async function syncAppointment(id: string): Promise<SheetResult> {
+  const cfg = await sheetConfig();
+  if (!cfg) return { ok: false, code: "chua-cai" };
+  const [row] = await loadAppointments(id);
+  const res = row
+    ? await post(cfg, { action: "upsert", rows: [appointmentRow(row)] }, 30_000, [APPOINTMENT_TAB])
+    : await post(cfg, { action: "delete", ids: [id] }, 30_000, [APPOINTMENT_TAB]);
+  if (res.code === "can-luu-lai") return record("tu-dong", await fullSync(cfg));
+  return record("tu-dong", res);
+}
+
+export async function removeAppointments(ids: string[]): Promise<SheetResult> {
+  const cfg = await sheetConfig();
+  if (!cfg) return { ok: false, code: "chua-cai" };
+  if (ids.length === 0) return { ok: true, code: "ok", count: 0 };
+  return record("tu-dong", await post(cfg, { action: "delete", ids }, 30_000, [APPOINTMENT_TAB]));
+}
+
+export function syncAppointmentLater(id: string) {
+  after(() => quiet(syncAppointment(id)));
+}
+
+// HS xóa tài khoản -> lịch hẹn bị xóa theo trong DB, xóa luôn trên Sheets
+export function removeAppointmentsLater(ids: string[]) {
+  if (ids.length) after(() => quiet(removeAppointments(ids)));
+}
+
+// nút "Lưu vào Excel online": xóa các trang rồi ghi lại hết từ DB (tối đa 5000 phiếu + 5000 lịch hẹn mới nhất)
+// phiếu khẩn cấp, có nguy cơ lên đầu giống file Excel; lịch hẹn mới đặt lên đầu
 async function fullSync(cfg: SheetConfig): Promise<SheetResult> {
+  const texts = await getQuestionTexts();
   const rows = sortByLevel(await loadRows());
-  return post(cfg, { action: "full", rows: rows.map(sheetRow), questions: sheetQuestions(await getQuestionTexts()) }, 55_000);
+  const appointments = await loadAppointments();
+  const res = await post(
+    cfg,
+    { action: "full", rows: [...rows.map(sheetRow), ...appointments.map(appointmentRow)], questions: sheetQuestions(texts) },
+    55_000,
+    [...sheetTabs(texts), APPOINTMENT_TAB],
+  );
+  return res.ok ? { ...res, count: rows.length, appointments: appointments.length } : res;
 }
 
 export async function syncAll(): Promise<SheetResult> {

@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { CONTACT_MAX, NOTE_MAX, BOOKING, isBookable, slotStart, type Mode } from "@/lib/booking";
 import { bookAppointment, cancelOwnAppointment } from "@/lib/bookingData";
+import { syncAppointmentLater } from "@/lib/sheetSync";
 import { currentStudent } from "@/lib/studentAuth";
 
 export type BookState = { error?: string };
@@ -38,12 +39,15 @@ export async function book(_prev: BookState, form: FormData): Promise<BookState>
     return {
       error: `Em đang có sẵn ${BOOKING.maxActivePerStudent} lịch hẹn sắp tới rồi. Muốn đặt giờ khác thì em hủy bớt một lịch trước nhé.`,
     };
+  syncAppointmentLater(result.id); // chép sang trang "Lịch hẹn" của Excel online (nếu đã nối)
   redirect("/dat-lich?da-dat=1");
 }
 
 export async function cancelBooking(form: FormData) {
   const student = await currentStudent();
   if (!student) redirect("/dang-nhap?next=/dat-lich");
-  await cancelOwnAppointment(student.id, String(form.get("id") ?? ""));
+  const id = String(form.get("id") ?? "");
+  await cancelOwnAppointment(student.id, id);
+  syncAppointmentLater(id);
   redirect("/dat-lich");
 }

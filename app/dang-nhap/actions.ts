@@ -3,6 +3,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasDatabase } from "@/lib/db";
+import { appointmentIdsOf } from "@/lib/bookingData";
+import { removeAppointmentsLater, resyncAllLater, syncLater } from "@/lib/sheetSync";
 import { clientIp, isLoginBlocked, recordLoginFailure } from "@/lib/loginLimit";
 import {
   COOKIE_NAME,
@@ -25,6 +27,7 @@ import {
   deleteStudent,
   endSession,
   findStudent,
+  ownSubmissions,
   startSession,
 } from "@/lib/studentAuth";
 
@@ -123,6 +126,16 @@ export async function logoutEverywhere() {
 
 export async function deleteAccount() {
   const student = await currentStudent();
-  if (student) await deleteStudent(student.id);
+  if (student) {
+    // lịch hẹn bị xóa theo tài khoản, phiếu khảo sát thì giữ nhưng ko còn biệt danh
+    // -> sửa luôn trên Excel online (chạy sau khi đã xóa xong)
+    const [appointmentIds, submissions] = await Promise.all([appointmentIdsOf(student.id), ownSubmissions(student.id)]);
+    await deleteStudent(student.id);
+    if (submissions.length > 5) resyncAllLater(); // nhiều phiếu thì ghi lại toàn bộ 1 lần cho nhanh
+    else {
+      removeAppointmentsLater(appointmentIds);
+      for (const s of submissions) syncLater(s.id);
+    }
+  }
   redirect("/dang-nhap");
 }

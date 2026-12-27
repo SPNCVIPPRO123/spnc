@@ -20,6 +20,7 @@ import type { XCell } from "@/lib/xlsx";
 //   "Ẩn danh"  : phiếu ko để lại liên lạc (ko có cột liên lạc, biệt danh)
 //   "Liên lạc" : phiếu có để lại liên lạc
 // rồi 10 trang trụ cột, trang "An toàn", trang "Câu hỏi"
+// lịch hẹn nằm ở trang "Lịch hẹn" riêng (lib/appointmentSheet.ts)
 // Apps Script (google-sheets/Code.gs) ko biết gì về phiếu, chỉ ghi đúng trang + cột web gửi sang
 
 export const SHEET_FORMAT = 2; // Apps Script phải trả về đúng số này, ko thì là bản cũ
@@ -35,7 +36,7 @@ export type SheetTab = { name: string; header: string[]; textCols: number; freez
 export type SheetRow = { id: string; cells: Record<string, SheetCell[]> };
 
 // ô HS tự gõ (liên lạc) mà bắt đầu bằng = + - @ thì Sheets tưởng là công thức -> thêm dấu cách phía trước
-const safeText = (v: string) => (/^[=+\-@]/.test(v) ? ` ${v}` : v);
+export const safeText = (v: string) => (/^[=+\-@]/.test(v) ? ` ${v}` : v);
 
 function toSheet(cells: XCell[]): SheetCell[] {
   return cells.map((v) => {

@@ -14,7 +14,7 @@ export type SheetCode =
   | "can-luu-lai" // trang tính khác mẫu, web tự ghi lại toàn bộ
   | "loi";
 
-export type SheetResult = { ok: boolean; count?: number; code: SheetCode; error?: string };
+export type SheetResult = { ok: boolean; count?: number; appointments?: number; code: SheetCode; error?: string };
 
 // link Web app: https://script.google.com/macros/s/<id>/exec (tk trường: .../a/macros/<tên miền>/s/<id>/exec)
 export function checkWebhookUrl(url: string): SheetResult | null {
@@ -42,7 +42,7 @@ const DEPLOY_NEW_VERSION =
 
 // lời nhắn cho CV, {n} = số phiếu, {missing} = tên biến còn thiếu, {detail} = Google báo gì
 export const SHEET_MESSAGES: Record<SheetCode, string> = {
-  ok: "Đã lưu {n} phiếu vào Excel online.",
+  ok: "Đã lưu {n} phiếu{appointments} vào Excel online.",
   "chua-cai":
     "Excel online chưa nối với web. Ở trang chuyên viên, mở mục “Nối Excel online”, dán link Ứng dụng web (kết thúc bằng /exec) và mã bí mật rồi bấm Lưu.",
   "sai-link":
@@ -58,10 +58,14 @@ export const SHEET_MESSAGES: Record<SheetCode, string> = {
   loi: "Google báo lỗi khi ghi ({detail}). Thử lại sau ít phút.",
 };
 
-export function sheetMessage(code: string, vars: { n?: number; missing?: string; detail?: string } = {}): string {
+export function sheetMessage(
+  code: string,
+  vars: { n?: number; appointments?: number; missing?: string; detail?: string } = {},
+): string {
   const tpl = SHEET_MESSAGES[code as SheetCode] ?? SHEET_MESSAGES.loi;
   return tpl
     .replace("{n}", String(vars.n ?? 0))
+    .replace("{appointments}", vars.appointments !== undefined ? ` và ${vars.appointments} lịch hẹn` : "")
     .replace("{missing}", vars.missing || "SHEET_WEBHOOK_URL, SHEET_WEBHOOK_SECRET")
     .replace(" ({detail})", vars.detail ? ` (${vars.detail})` : "");
 }

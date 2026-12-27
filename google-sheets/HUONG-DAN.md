@@ -7,8 +7,9 @@ Web lưu phiếu sang Google Sheets, chia trang giống file Excel tải về:
 - **10 trang chủ đề** (A. Nhận thức bản thân … K. Các mối quan hệ): mỗi câu hỏi một cột, rồi điểm, mức và điểm từng mặt. Trang nào chỉ có những phiếu đã làm chủ đề đó.
 - Trang **An toàn**: câu AT1–AT5, câu B9 và câu nào báo nguy cơ.
 - Trang **Câu hỏi**: mã câu (A1, B9, AT1…), nội dung câu, cách trả lời.
+- Trang **Lịch hẹn**: mỗi lịch hẹn tư vấn một dòng (ngày, giờ, hình thức, trạng thái, biệt danh, cách liên lạc, lời nhắn của học sinh và chuyên viên). Chờ xác nhận tô vàng, đã xác nhận tô xanh. Lịch mới đặt nằm trên cùng.
 
-Phiếu mới gửi thì tự lưu sang. Ở trang chuyên viên có nút **Lưu vào Excel online** để ghi lại toàn bộ phiếu.
+Phiếu mới gửi thì tự lưu sang. Lịch hẹn cũng vậy: học sinh đặt hay hủy, chuyên viên xác nhận, nhắn, hủy hay bấm đã tư vấn là trang Lịch hẹn tự cập nhật. Ở trang chuyên viên có nút **Lưu vào Excel online** để ghi lại toàn bộ phiếu.
 
 Bản chính vẫn nằm trong database Neon, Google Sheets chỉ là bản chép để nhóm và cô xem cho tiện.
 
@@ -102,7 +103,9 @@ Sửa xong bấm "Lưu vào Excel online" để thử lại. Phiếu luôn nằm
 ## Lưu ý
 
 - Sheet chỉ là bản chép: sửa tay trong các trang web tạo ra sẽ bị ghi đè khi bấm "Lưu vào Excel online". Muốn ghi chú hay làm biểu đồ thì tạo trang tính riêng (đặt tên khác) rồi lấy số từ các trang kia.
-- Trang Liên lạc có thông tin nhận ra học sinh, kèm dấu hiệu nguy cơ. Chỉ chuyên viên và cô xem, không tải về máy dùng chung, không gửi vào nhóm chat.
+- Trang Liên lạc và trang Lịch hẹn có thông tin nhận ra học sinh (cách liên lạc, điều học sinh chia sẻ). Chỉ chuyên viên và cô xem, không tải về máy dùng chung, không gửi vào nhóm chat.
+- Trang Lịch hẹn không cần cập nhật code Apps Script: bản 2 tự tạo trang khi có lịch hẹn đầu tiên. Bấm "Lưu vào Excel online" một lần để chép các lịch hẹn đã có từ trước.
+- Học sinh xóa tài khoản thì lịch hẹn của em đó cũng bị xóa khỏi trang Lịch hẹn.
 - Chuyên viên xóa phiếu trên web thì phiếu đó cũng bị xóa khỏi mọi trang trong Sheet.
 - Muốn tắt: bấm **Ngắt kết nối** ở mục "Nối Excel online" (nếu dùng biến Vercel thì xóa biến rồi Redeploy).
 

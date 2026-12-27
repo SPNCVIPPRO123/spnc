@@ -3,8 +3,8 @@
  * Cách cài xem file HUONG-DAN.md cùng thư mục.
  *
  * Web gửi sang danh sách trang + cột, đoạn code này chỉ ghi đúng như vậy:
- *   "Ẩn danh", "Liên lạc", 10 trang trụ cột (A … K), "An toàn", "Câu hỏi".
- * Trang "Liên lạc" có thông tin nhận ra học sinh, chỉ chia sẻ cho chuyên viên.
+ *   "Ẩn danh", "Liên lạc", 10 trang trụ cột (A … K), "An toàn", "Câu hỏi", "Lịch hẹn".
+ * Trang "Liên lạc" và "Lịch hẹn" có thông tin nhận ra học sinh, chỉ chia sẻ cho chuyên viên.
  * Muốn ghi chú hay làm biểu đồ thì tạo trang tính riêng: các trang trên bị ghi lại mỗi lần bấm "Lưu vào Excel online".
  */
 
