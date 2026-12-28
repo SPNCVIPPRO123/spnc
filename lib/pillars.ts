@@ -535,6 +535,23 @@ export const SAFETY = {
 };
 const AT_BASE = ["AT1", "AT2", "AT3", "AT4"];
 
+// ---------- câu giúp kiểm tra chất lượng bài làm (ko tính điểm) ----------
+// KT: câu kiểm tra chú ý, chen giữa 1 chủ đề thang 1–5 · CL: HS tự nói đã làm bài thế nào, hỏi ở bước gửi
+// _s: số giây từ lúc bắt đầu trả lời tới lúc gửi (máy HS tự đếm)
+// cách dùng mấy câu này để đánh giá độ tin cậy: lib/surveyQuality.ts
+export const ATTENTION = { id: "KT", text: "Ở câu này, em hãy chọn số 2.", answer: 2 } as const;
+export const SELF_REPORT = {
+  id: "CL",
+  text: "Em làm bài này thế nào?",
+  note: "Câu này không tính vào kết quả. Em chọn thật lòng nhé, chọn gì cũng không sao.",
+} as const;
+export const SELF_REPORT_OPTIONS = [
+  { value: "nghiem-tuc", label: "Nghiêm túc" },
+  { value: "chon-dai", label: "Có lúc chọn đại" },
+  { value: "lam-thu", label: "Chỉ làm thử cho vui" },
+] as const;
+export const MAX_SECONDS = 7 * 24 * 3600;
+
 // ---------- đọc câu trả lời ----------
 
 export function isPillarForm(a: unknown): boolean {
@@ -548,6 +565,13 @@ export function chosenPillars(a: PillarAnswers): PillarKey[] {
 
 export const levelOf = (a: PillarAnswers): Level | null => (a.cap === "THCS" || a.cap === "THPT" ? a.cap : null);
 export const wantsContact = (a: PillarAnswers) => a.lienlac === "de-lai";
+
+// chủ đề chứa câu kiểm tra chú ý: chủ đề thang 1–5 nằm giữa các chủ đề đã chọn
+// (chỉ chọn phần giới tính thì ko có, câu KT hỏi ở bước gửi phiếu)
+export function attentionHost(a: PillarAnswers): PillarKey | null {
+  const scale = chosenPillars(a).filter((k) => PILLAR_BY_KEY[k].kind !== "truefalse");
+  return scale.length ? scale[Math.floor(scale.length / 2)] : null;
+}
 
 export function visibleItems(p: Pillar, a: PillarAnswers): Item[] {
   return p.items.filter((it) => {
@@ -564,12 +588,23 @@ export function requiredIds(p: Pillar, a: PillarAnswers): string[] {
   return ids;
 }
 
+// các câu hiện ở bước của 1 chủ đề: câu của chủ đề + câu kiểm tra chú ý chen vào giữa (nếu là chủ đề chứa)
+export function stepIds(p: Pillar, a: PillarAnswers): string[] {
+  const ids = requiredIds(p, a);
+  if (attentionHost(a) === p.key) ids.splice(Math.ceil(ids.length / 2), 0, ATTENTION.id);
+  return ids;
+}
+
 export function safetyIds(a: PillarAnswers): string[] {
   return AT_BASE.some((id) => a[id] === "co") ? [...AT_BASE, "AT5"] : AT_BASE;
 }
 
+const isScale = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 1 && v <= 5;
+
 function validValue(p: Pillar | null, id: string, v: Value | undefined): boolean {
   if (v === undefined) return false;
+  if (id === ATTENTION.id) return isScale(v);
+  if (id === SELF_REPORT.id) return SELF_REPORT_OPTIONS.some((o) => o.value === v);
   if (id === GAME_FILTER.id) return v === "co" || v === "khong";
   if (id.startsWith("AT")) return v === "co" || v === "khong" || v === "kmtl";
   if (p?.kind === "truefalse") return v === "d" || v === "s" || v === "cc";
@@ -577,7 +612,13 @@ function validValue(p: Pillar | null, id: string, v: Value | undefined): boolean
 }
 
 export function missingIn(p: Pillar, a: PillarAnswers): string[] {
-  return requiredIds(p, a).filter((id) => !validValue(p, id, a[id]));
+  return stepIds(p, a).filter((id) => !validValue(p, id, a[id]));
+}
+
+// câu ở bước gửi phiếu: câu HS tự nói làm bài thế nào (+ câu kiểm tra nếu ko chủ đề nào chứa được)
+export const finalIds = (a: PillarAnswers): string[] => (attentionHost(a) ? [SELF_REPORT.id] : [ATTENTION.id, SELF_REPORT.id]);
+export function missingFinal(a: PillarAnswers): string[] {
+  return finalIds(a).filter((id) => !validValue(null, id, a[id]));
 }
 
 export function missingSafety(a: PillarAnswers): string[] {
@@ -610,6 +651,9 @@ export function cleanAnswers(raw: unknown, strict = true): PillarAnswers | null 
     if (validValue(null, id, input[id])) out[id] = input[id];
     else if (strict) return null;
   }
+  // câu kiểm tra chất lượng: có thì giữ, thiếu cũng nhận (trang cũ còn mở trên máy HS ko có mấy câu này)
+  for (const id of [ATTENTION.id, SELF_REPORT.id]) if (validValue(null, id, input[id])) out[id] = input[id];
+  if (typeof input._s === "number" && Number.isFinite(input._s) && input._s >= 1) out._s = Math.min(Math.round(input._s), MAX_SECONDS);
   return out;
 }
 
@@ -777,6 +821,7 @@ export function followUpPoints(a: PillarAnswers): string[] {
 // chữ hiện cho 1 câu trả lời (trang CV)
 export function answerLabel(id: string, v: Value | undefined): string {
   if (v === undefined) return "";
+  if (id === SELF_REPORT.id) return SELF_REPORT_OPTIONS.find((o) => o.value === v)?.label ?? String(v);
   if (id.startsWith("AT")) return SAFETY_OPTIONS.find((o) => o.value === v)?.label ?? String(v);
   if (id === GAME_FILTER.id) return YES_NO.find((o) => o.value === v)?.label ?? String(v);
   if (typeof v === "number") return `${v} – ${FREQ.find((o) => o.value === v)?.label ?? ""}`;

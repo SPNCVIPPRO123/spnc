@@ -16,6 +16,7 @@ import {
   visibleItems,
   type PillarAnswers,
 } from "@/lib/pillars";
+import QualityBox from "@/components/staff/QualityBox";
 import { qText, type QuestionTexts } from "@/lib/questionText";
 import { THRESHOLDS } from "@/lib/surveyThresholds";
 
@@ -52,6 +53,8 @@ export default function PillarSubmission({ answers, texts }: { answers: PillarAn
           Học sinh trả lời chưa đúng câu G7 hoặc G8 (về đụng chạm vùng kín), trang kết quả đã hiện thêm Tổng đài 111.
         </p>
       )}
+
+      <QualityBox answers={answers} />
 
       <div className="survey-card">
         <h2 className="results-title">Điểm các chủ đề (0–100, càng cao càng cần quan tâm)</h2>

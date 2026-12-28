@@ -28,6 +28,7 @@ Thêm/sửa biến xong nhớ Redeploy.
 - `lib/siteConfig.ts`: tên trường, số điện thoại, liên hệ
 - `lib/pillars.ts`: câu hỏi, cách chấm và lời khuyên của phiếu 10 trụ cột. Chỉ đổi câu chữ thì chuyên viên sửa luôn trên web ở trang `/chuyen-vien/cau-hoi` (lưu trong database, đè lên câu trong file này)
 - `lib/surveyThresholds.ts`: ngưỡng điểm xanh / vàng / đỏ (chờ cô Vân Anh duyệt)
+- `lib/surveyQuality.ts`: cách web đánh giá độ tin cậy bài làm cho chuyên viên xem (làm quá nhanh, chọn cùng một đáp án, chọn theo quy luật, cặp câu mâu thuẫn, câu kiểm tra chú ý, câu tự nhận). Ngưỡng và cặp câu để ở đầu file (chờ cô Vân Anh duyệt)
 - `lib/legacySurvey.ts`: phiếu cũ 9 phần, chỉ giữ để chuyên viên xem phiếu đã nộp
 - `lib/systemPrompt.ts`: cách chatbot trả lời
 - `lib/safety.ts`: từ khóa khủng hoảng

@@ -11,6 +11,7 @@ import {
   riskOf,
   traitScores,
 } from "@/lib/pillars";
+import { checkQuality, durationSummary, qualitySummary } from "@/lib/surveyQuality";
 
 // dựng từng dòng cho file Excel của CV (route /chuyen-vien/xuat-excel gọi)
 // phiếu cũ 9 phần vẫn xuất được, điểm DASS-21 nằm ở cột "Kết quả mẫu cũ"
@@ -70,6 +71,7 @@ export function exportRow(r: SubmissionRow): string[] {
       ...SCORED.map((p) => (byKey[p.key] ? `${byKey[p.key].score} · ${BAND_LABEL[byKey[p.key].band].toLowerCase()}` : "")),
       traits ? traits.map((t) => `${t.name} ${t.score}`).join(", ") : "",
       "",
+      ...((q) => [durationSummary(q), qualitySummary(q)])(checkQuality(a)),
       ...tail([risk.urgent ? "KHẨN: AT5 trả lời “Có”" : "", risk.risk ? `Nguy cơ: ${risk.ids.join(", ")}` : ""].filter(Boolean)),
     ];
   }
@@ -94,6 +96,8 @@ export function exportRow(r: SubmissionRow): string[] {
     ...SCORED.map(() => ""),
     "",
     legacy,
+    "",
+    "",
     ...tail(
       [
         r.urgent && "KHẨN: C5 trả lời “Có”",
@@ -119,12 +123,14 @@ export const EXPORT_HEADER = [
   ...SCORED.map((p) => p.name),
   "Tính cách",
   "Kết quả mẫu cũ",
+  "Thời gian làm bài",
+  "Độ tin cậy bài làm",
   "Cảnh báo",
   "Trạng thái",
   "Mã phiếu",
 ];
 
-export const EXPORT_WIDTHS = [16, 34, 20, 16, 10, 14, 16, 16, 10, 26, ...SCORED.map(() => 16), 40, 40, 30, 12, 38];
+export const EXPORT_WIDTHS = [16, 34, 20, 16, 10, 14, 16, 16, 10, 26, ...SCORED.map(() => 16), 40, 40, 22, 44, 30, 12, 38];
 
 // khẩn cấp -> có nguy cơ -> cần liên hệ sớm -> bình thường, cùng mức thì giữ thứ tự cũ (phiếu mới trước)
 export function exportRows(rows: SubmissionRow[]): string[][] {

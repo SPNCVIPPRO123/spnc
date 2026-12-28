@@ -24,6 +24,7 @@ import { CONTACT_MAX, contactAllowed } from "@/lib/submission";
 import { clearSent, loadSent, saveSent } from "@/lib/surveySent";
 import { THRESHOLDS } from "@/lib/surveyThresholds";
 import {
+  ATTENTION,
   FORMAT_VERSION,
   FREQ,
   GAME_FILTER,
@@ -32,17 +33,21 @@ import {
   PILLAR_KEYS,
   SAFETY,
   SAFETY_OPTIONS,
+  SELF_REPORT,
+  SELF_REPORT_OPTIONS,
   TRUE_FALSE,
   YES_NO,
   chosenPillars,
   cleanAnswers,
+  finalIds,
   followUpPoints,
+  missingFinal,
   missingIn,
   missingSafety,
   needsFollowUp,
-  requiredIds,
   riskOf,
   safetyIds,
+  stepIds,
   visibleItems,
   type Pillar,
   type PillarAnswers,
@@ -61,6 +66,21 @@ const DRAFT_KEY = "khao-sat-10-tru-cot-v1";
 const DRAFT_DAYS = 30; // bài làm dở quá 30 ngày thì bỏ
 
 const EMPTY: PillarAnswers = { _v: FORMAT_VERSION };
+
+// đồng hồ làm bài: chỉ đếm lúc đang ở các bước có câu hỏi và tab đang mở (giây cộng dồn vào answers._s)
+// để máy đó lâu ko bấm gì thì mỗi quãng chỉ tính tối đa 5 phút
+const IDLE_CAP = 5 * 60;
+const isQuestionStep = (s: Step) => typeof s === "number" || s === "safety" || s === "submit";
+type Clock = { current: number | null };
+// số giây từ mốc trước tới giờ, rồi đặt mốc mới (running = false thì dừng đếm)
+function lap(clock: Clock, running: boolean): number {
+  const now = Date.now();
+  const sec = clock.current === null ? 0 : Math.min((now - clock.current) / 1000, IDLE_CAP);
+  clock.current = running && !document.hidden ? now : null;
+  return sec;
+}
+const plusTime = (a: PillarAnswers, sec: number): PillarAnswers =>
+  sec > 0 ? { ...a, _s: Math.round(((typeof a._s === "number" ? a._s : 0) + sec) * 10) / 10 } : a;
 
 function loadDraft(): { draft: Draft; fromTab: boolean } | null {
   try {
@@ -116,6 +136,24 @@ export default function PillarSurvey({ nickname, texts }: { nickname?: string; t
   const [sendFailed, setSendFailed] = useState(false);
   const topRef = useRef<HTMLDivElement>(null);
   const resumeTo = useRef<Step>("intro"); // chỗ đang dừng của bài làm dở
+  const clock = useRef<number | null>(null);
+  const stepRef = useRef<Step>("intro");
+
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
+
+  // chuyển tab / tắt màn hình thì dừng đồng hồ, quay lại thì đếm tiếp
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.hidden) {
+        const sec = lap(clock, false);
+        if (sec > 0) setAnswers((prev) => plusTime(prev, sec));
+      } else if (isQuestionStep(stepRef.current)) clock.current = Date.now();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
 
   useEffect(() => {
     const saved = loadDraft();
@@ -139,6 +177,8 @@ export default function PillarSurvey({ nickname, texts }: { nickname?: string; t
   const risk = riskOf(answers);
 
   function goTo(next: Step) {
+    const sec = lap(clock, isQuestionStep(next));
+    if (sec > 0) setAnswers((prev) => plusTime(prev, sec));
     setMissing([]);
     setPaused(false);
     setStep(next);
@@ -146,8 +186,9 @@ export default function PillarSurvey({ nickname, texts }: { nickname?: string; t
   }
 
   function setAnswer(id: string, value: Value | undefined) {
+    const sec = lap(clock, isQuestionStep(step));
     setAnswers((prev) => {
-      const next = { ...prev };
+      const next = plusTime({ ...prev }, sec);
       if (value === undefined) delete next[id];
       else next[id] = value;
       // AT1–AT4 đều ko còn "Có" thì bỏ AT5
@@ -266,6 +307,15 @@ export default function PillarSurvey({ nickname, texts }: { nickname?: string; t
       {step === "submit" && (
         <SubmitStep
           answers={answers}
+          missing={missing}
+          onAnswer={setAnswer}
+          onMissing={showMissing}
+          onStamp={() => {
+            // cộng nốt quãng từ lần bấm cuối tới lúc bấm gửi
+            const stamped = plusTime(answers, lap(clock, true));
+            setAnswers(stamped);
+            return stamped;
+          }}
           contact={contact}
           onContact={setContact}
           nickname={nickname}
@@ -612,7 +662,7 @@ function PillarStep({
   onAnswer: (id: string, v: Value | undefined) => void;
 }) {
   const items = visibleItems(p, answers);
-  const ids = requiredIds(p, answers);
+  const ids = stepIds(p, answers);
   const b9Risk = p.key === "B" && typeof answers.B9 === "number" && answers.B9 >= THRESHOLDS.b9Risk;
   let n = 0;
 
@@ -625,6 +675,20 @@ function PillarStep({
       <p className="survey-stem">{p.stem}</p>
 
       {ids.map((id) => {
+        if (id === ATTENTION.id)
+          return (
+            <ChoiceField
+              key={id}
+              id={id}
+              number={++n}
+              text={ATTENTION.text}
+              options={FREQ}
+              numbered
+              value={answers[id]}
+              missing={missing.includes(id)}
+              onAnswer={onAnswer}
+            />
+          );
         if (id === GAME_FILTER.id)
           return (
             <ChoiceField
@@ -758,6 +822,10 @@ function SafetyStep({
 
 function SubmitStep({
   answers,
+  missing,
+  onAnswer,
+  onMissing,
+  onStamp,
   contact,
   onContact,
   nickname,
@@ -765,6 +833,10 @@ function SubmitStep({
   onDone,
 }: {
   answers: PillarAnswers;
+  missing: string[];
+  onAnswer: (id: string, v: Value | undefined) => void;
+  onMissing: (ids: string[]) => void;
+  onStamp: () => PillarAnswers;
   contact: string;
   onContact: (v: string) => void;
   nickname?: string;
@@ -778,13 +850,17 @@ function SubmitStep({
 
   async function send() {
     if (!clean) return;
+    const miss = missingFinal(answers);
+    if (miss.length > 0) return onMissing(miss);
+    const body = cleanAnswers(onStamp());
+    if (!body) return;
     setState("sending");
     try {
       const res = await fetch("/api/khao-sat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          answers: clean,
+          answers: body,
           contact: askContact ? contact : undefined,
           id: previous?.id,
           token: previous?.token,
@@ -807,6 +883,38 @@ function SubmitStep({
         trợ em khi cần. Bạn bè, bố mẹ hay thầy cô khác không xem được phiếu này.
         {previous && " Phiếu em gửi lúc trước sẽ được thay bằng câu trả lời mới."}
       </p>
+
+      {finalIds(answers).map((id) =>
+        id === ATTENTION.id ? (
+          <ChoiceField
+            key={id}
+            id={id}
+            text={ATTENTION.text}
+            options={FREQ}
+            numbered
+            value={answers[id]}
+            missing={missing.includes(id)}
+            onAnswer={onAnswer}
+          />
+        ) : (
+          <div key={id} className="survey-self">
+            <ChoiceField
+              id={id}
+              text={SELF_REPORT.text}
+              options={SELF_REPORT_OPTIONS}
+              value={answers[id]}
+              missing={missing.includes(id)}
+              onAnswer={onAnswer}
+            />
+            <p className="survey-muted small">{SELF_REPORT.note}</p>
+          </div>
+        ),
+      )}
+      {missing.length > 0 && (
+        <p className="survey-missing" role="alert">
+          Em trả lời nốt câu được tô màu rồi bấm gửi nhé.
+        </p>
+      )}
 
       {askContact ? (
         <label className="survey-q">

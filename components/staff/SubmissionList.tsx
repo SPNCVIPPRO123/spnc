@@ -5,6 +5,7 @@ import { DASS_INFO, LEVEL_LABELS, scoreDass, type DassKey } from "@/lib/legacySu
 import { LEVELS } from "@/lib/exportRows";
 import { chosenPillars, isPillarForm, levelOf, pillarScores } from "@/lib/pillars";
 import type { SubmissionRow } from "@/lib/staffData";
+import { QUALITY_LABEL, checkQuality } from "@/lib/surveyQuality";
 
 // danh sách phiếu ở trang CV, mỗi dòng: cấp, mức độ, trạng thái, lúc gửi, liên lạc, các mặt cần chú ý
 
@@ -53,6 +54,7 @@ export default function SubmissionList({ rows }: { rows: (SubmissionRow & { leve
               </div>
               {row.level <= 1 && <AlertBadges row={row} />}
               <div className="staff-row-meta">
+                {isNew && <QualityChip answers={row.answers} />}
                 {isNew ? <PillarChips answers={row.answers} /> : <LegacyChips answers={row.answers} />}
               </div>
             </Link>
@@ -77,6 +79,17 @@ function PillarChips({ answers }: { answers: Parameters<typeof pillarScores>[0] 
         </span>
       ))}
     </>
+  );
+}
+
+// độ tin cậy bài làm: chỉ hiện khi "Cần xem lại" hoặc "Thấp" cho đỡ rối
+function QualityChip({ answers }: { answers: Parameters<typeof checkQuality>[0] }) {
+  const q = checkQuality(answers);
+  if (!q || (q.level !== "thap" && q.level !== "xem-lai")) return null;
+  return (
+    <span className={`quality-chip q-${q.level}`} title={q.signals.map((s) => s.short).join(", ")}>
+      Độ tin cậy: {QUALITY_LABEL[q.level].toLowerCase()}
+    </span>
   );
 }
 

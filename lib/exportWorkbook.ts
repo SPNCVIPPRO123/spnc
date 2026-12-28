@@ -1,10 +1,13 @@
 import type { SubmissionRow } from "@/lib/staffData";
 import { EXPORT_HEADER, EXPORT_WIDTHS, LEVELS, exportRow, rowLevel, time } from "@/lib/exportRows";
 import {
+  ATTENTION,
   BAND_LABEL,
   GAME_FILTER,
   PILLARS,
   SAFETY,
+  SELF_REPORT,
+  SELF_REPORT_OPTIONS,
   answerLabel,
   chosenPillars,
   gReview,
@@ -160,6 +163,10 @@ export function questionTable(texts?: QuestionTexts): string[][] {
     }),
     ...SAFETY.items.map((it) => ({ id: it.id, pillar: null as Pillar | null, it: it as Partial<Item> & { text: string } })),
   ];
+  const quality = [
+    [ATTENTION.id, "Kiểm tra bài làm", ATTENTION.text, "1 Không bao giờ … 5 Luôn luôn", "câu kiểm tra chú ý, đúng là số 2; chen giữa 1 chủ đề thang 1–5 (chỉ làm phần giới tính thì hỏi ở bước gửi); không tính điểm"],
+    [SELF_REPORT.id, "Kiểm tra bài làm", SELF_REPORT.text, SELF_REPORT_OPTIONS.map((o) => o.label).join(" / "), "hỏi ở bước gửi phiếu; không tính điểm"],
+  ];
   const rows = all.map(({ id, pillar, it }) => {
     const edited = texts?.[id];
     const base = edited ?? it.text;
@@ -181,7 +188,7 @@ export function questionTable(texts?: QuestionTexts): string[][] {
     ].filter(Boolean);
     return [id, pillar?.name ?? SAFETY.name, text, scale, notes.join("; ")];
   });
-  return [["Mã câu", "Chủ đề", "Câu hỏi", "Cách trả lời", "Ghi chú"], ...rows];
+  return [["Mã câu", "Chủ đề", "Câu hỏi", "Cách trả lời", "Ghi chú"], ...rows, ...quality];
 }
 
 export const QUESTION_WIDTHS = [10, 26, 70, 30, 34];
