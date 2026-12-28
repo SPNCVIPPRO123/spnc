@@ -58,7 +58,17 @@ export type Story = {
 // --- truyện làm ở Xưởng: mỗi khung tự chọn sau nó đi đâu ---
 // go = "next": đi tiếp sang khung `next` · "choice": hỏi `prompt`, mỗi lựa chọn sang 1 khung · "end": hết truyện
 export type FrameChoice = { label: string; to: string };
-export type Frame = { id: string; panel: Panel; go: "next" | "choice" | "end"; next?: string; prompt?: string; choices?: FrameChoice[] };
+export type Frame = {
+  id: string;
+  panel: Panel;
+  go: "next" | "choice" | "end";
+  next?: string;
+  prompt?: string;
+  choices?: FrameChoice[];
+  // chỗ đặt khung trên sơ đồ trong xưởng (px), chưa kéo thì xưởng tự xếp
+  x?: number;
+  y?: number;
+};
 export type StudioStory = {
   v: 2;
   title: string;

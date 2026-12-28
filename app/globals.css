@@ -4685,6 +4685,19 @@ body.is-col-resizing * {
     repeating-linear-gradient(90deg, transparent 0 23px, rgba(12, 122, 105, 0.05) 23px 24px),
     var(--tint);
 }
+.story-map {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.story-map.is-dragging,
+.story-map.is-dragging * {
+  cursor: grabbing !important;
+}
+.studio-map-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .story-map-inner {
   position: relative;
 }
@@ -4692,6 +4705,28 @@ body.is-col-resizing * {
   position: absolute;
   inset: 0;
   overflow: visible;
+  pointer-events: none;
+}
+.story-map .map-edge path.map-edge-hit {
+  stroke: transparent;
+  stroke-width: 16;
+  stroke-dasharray: none;
+  opacity: 1;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.map-edge:hover path:not(.map-edge-hit) {
+  opacity: 1;
+  stroke-width: 3.5;
+}
+.story-map .map-edge.is-picked path:not(.map-edge-hit) {
+  stroke: var(--coral-fg);
+  stroke-width: 4;
+  opacity: 1;
+}
+.map-edge.is-ghost path {
+  stroke-dasharray: 6 4;
+  opacity: 0.9;
 }
 .map-edge path {
   fill: none;
@@ -4719,8 +4754,21 @@ body.is-col-resizing * {
   font-weight: 700;
   text-anchor: middle;
 }
-.map-card {
+.map-node {
   position: absolute;
+  z-index: 1;
+}
+.map-node.is-moving {
+  z-index: 5;
+}
+.map-node.is-moving .map-card {
+  box-shadow: 0 12px 28px rgba(18, 52, 46, 0.3);
+  transform: rotate(-1.5deg);
+}
+.map-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -4730,10 +4778,118 @@ body.is-col-resizing * {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
   font: inherit;
   text-align: left;
-  cursor: pointer;
+  cursor: grab;
 }
 .map-card:hover {
   border-color: var(--brand-400);
+}
+.story-map .map-card.is-drop {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 5px rgba(31, 181, 154, 0.4);
+}
+/* chấm để kéo mũi tên, nằm ở mép phải khung */
+.map-port {
+  position: absolute;
+  z-index: 2;
+  right: -9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  margin-top: -8.5px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: #2f7d68;
+  color: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: crosshair;
+  touch-action: none;
+  transition: transform 0.12s, opacity 0.15s;
+}
+.map-port:hover {
+  transform: scale(1.25);
+}
+.map-port.is-choice {
+  right: -10px;
+  width: 20px;
+  height: 20px;
+  margin-top: -10px;
+  border-width: 2px;
+}
+.map-port.is-back {
+  background: #e2694f;
+}
+.map-port.is-open {
+  border: 2px dashed var(--coral-fg);
+  background: #fff;
+  color: var(--coral-fg);
+}
+.map-port.is-add {
+  right: -11px;
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  border: 2px solid var(--brand);
+  background: #fff;
+  color: var(--brand);
+}
+.map-port.is-add:hover {
+  background: var(--brand);
+  color: #fff;
+}
+.map-port.is-more {
+  opacity: 0;
+}
+.map-node:hover .map-port.is-more,
+.map-node.is-selected .map-port.is-more {
+  opacity: 1;
+}
+@media (hover: none) {
+  .map-port.is-more {
+    opacity: 1;
+  }
+}
+.map-ghost {
+  position: absolute;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2.5px dashed var(--brand);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.75);
+  color: var(--brand);
+  font-size: 0.85rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+.map-edge-del {
+  position: absolute;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 2px solid var(--coral-fg);
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  color: var(--coral-fg);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+}
+.map-edge-del:hover {
+  background: var(--coral-fg);
+  color: #fff;
 }
 .map-card.is-orphan {
   border-style: dashed;
@@ -4831,6 +4987,7 @@ body.is-col-resizing * {
   font-weight: 800;
 }
 .map-label {
+  touch-action: none;
   display: flex;
   align-items: center;
   gap: 4px;

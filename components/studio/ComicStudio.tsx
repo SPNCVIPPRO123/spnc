@@ -23,6 +23,7 @@ import {
   Save,
   Send,
   Smartphone,
+  LayoutGrid,
   Trash2,
   Users,
   X,
@@ -40,9 +41,16 @@ import {
   SCENE_GROUPS,
   SCENE_LABELS,
   checkStory,
+  clearMap,
+  freezeMap,
+  isManualMap,
   layoutMap,
+  linkFrame,
   nextCastId,
   nextFrameId,
+  placeNear,
+  unlinkFrame,
+  type MapHandle,
 } from "@/lib/comicStudio";
 import CastDialog from "@/components/studio/CastDialog";
 import StoryMap from "@/components/studio/StoryMap";
@@ -62,6 +70,8 @@ type Drop = { kind: "actor"; who: string } | { kind: "bubble"; bubble: "say" | "
 
 const DND_TYPE = "application/x-mochi";
 const NEW_FRAME = "__khung-moi";
+// giữ chỗ đặt trên sơ đồ khi dựng lại 1 khung
+const pos = (f: Frame) => (f.x !== undefined && f.y !== undefined ? { x: f.x, y: f.y } : {});
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(v * 10) / 10));
 const actorHeight = (scale = 1) => (ACTOR_WIDTH * scale * 0.84) / 0.75; // khung 4:3, nhân vật 100x84
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -386,12 +396,12 @@ export default function ComicStudio({
     update((s) => {
       const i = s.frames.findIndex((f) => f.id === base);
       const b = s.frames[i];
-      const nf: Frame = { id: nid, panel: newPanel, go: b.go };
+      const nf: Frame = { id: nid, panel: newPanel, go: b.go, ...(isManualMap(s) ? placeNear(s, base) : {}) };
       if (b.next !== undefined) nf.next = b.next;
       if (b.prompt !== undefined) nf.prompt = b.prompt;
       if (b.choices) nf.choices = clone(b.choices);
       const frames = [...s.frames];
-      frames[i] = { id: b.id, panel: b.panel, go: "next", next: nid };
+      frames[i] = { id: b.id, panel: b.panel, go: "next", next: nid, ...pos(b) };
       frames.splice(i + 1, 0, nf);
       return { ...s, frames };
     });
@@ -407,10 +417,43 @@ export default function ComicStudio({
     const base = frame.id;
     update((s) => {
       const frames = [...s.frames];
-      frames.splice(frames.findIndex((f) => f.id === base) + 1, 0, { id: nid, panel: { scene: panel.scene }, go: "end" });
+      const at = isManualMap(s) ? placeNear(s, base) : {};
+      frames.splice(frames.findIndex((f) => f.id === base) + 1, 0, { id: nid, panel: { scene: panel.scene }, go: "end", ...at });
       return link({ ...s, frames }, nid);
     });
     setMsg({ ok: true, text: "Đã tạo khung mới và nối vào. Bấm “Mở” hoặc bấm khung đó trên sơ đồ để vẽ." });
+  }
+
+  // --- kéo thả trên sơ đồ ---
+  // kéo khung đầu tiên: ghi lại chỗ mọi khung đang hiện, từ đó khung nằm đúng chỗ CV đặt
+  function moveFrame(id: string, x: number, y: number) {
+    update((s) => {
+      const b = isManualMap(s) ? s : freezeMap(s);
+      return { ...b, frames: b.frames.map((f) => (f.id === id ? { ...f, x, y } : f)) };
+    });
+  }
+  // kéo mũi tên: thả vào khung = nối, thả ra chỗ trống = tạo khung mới ở đó rồi nối
+  function wireFrame(from: string, h: MapHandle, to: string | null, at?: { x: number; y: number }) {
+    if (to) {
+      update((s) => linkFrame(s, from, h, to));
+      return;
+    }
+    if (!canAddFrame || !at) return tooMany();
+    const nid = nextFrameId(story.frames);
+    const scene = story.frames.find((f) => f.id === from)?.panel.scene ?? "lop-hoc";
+    update((s) => {
+      const b = isManualMap(s) ? s : freezeMap(s);
+      const frames = [...b.frames];
+      frames.splice(frames.findIndex((f) => f.id === from) + 1, 0, { id: nid, panel: { scene }, go: "end", ...at });
+      return linkFrame({ ...b, frames }, from, h, nid);
+    });
+    select(nid);
+    setMsg({ ok: true, text: "Đã tạo khung mới và nối mũi tên vào. Giờ vẽ khung này ở bên dưới nhé." });
+  }
+  const unwireFrame = (from: string, h: MapHandle) => update((s) => unlinkFrame(s, from, h));
+  function autoArrange() {
+    if (!confirm("Xếp lại sơ đồ tự động? Chỗ các khung bạn đã kéo sẽ mất (nội dung và mũi tên vẫn giữ nguyên).")) return;
+    update(clearMap);
   }
 
   // các chỗ đang dẫn tới khung này
@@ -442,7 +485,7 @@ export default function ComicStudio({
         .filter((x) => x.id !== f.id)
         .map((x): Frame => {
           if (x.go === "next" && x.next === f.id) {
-            return f.go === "end" ? { id: x.id, panel: x.panel, go: "end" } : { ...x, next: repl === x.id ? "" : repl };
+            return f.go === "end" ? { id: x.id, panel: x.panel, go: "end", ...pos(x) } : { ...x, next: repl === x.id ? "" : repl };
           }
           if (x.go === "choice" && x.choices?.some((c) => c.to === f.id)) {
             return { ...x, choices: x.choices.map((c) => (c.to === f.id ? { ...c, to: repl } : c)) };
@@ -695,26 +738,35 @@ export default function ComicStudio({
               <div>
                 <h2>Sơ đồ truyện</h2>
                 <p className="studio-hint">
-                  Bấm vào một khung để sửa. Mũi tên xanh: đọc xong khung này thì sang khung kia (số tròn = lựa chọn mấy). Mũi tên cam
-                  đứt: quay lại khung trước để chọn lại.
+                  Bấm vào khung để sửa, <b>kéo khung</b> để đổi chỗ. <b>Kéo chấm tròn</b> ở mép phải khung (số tròn = lựa chọn mấy, dấu + =
+                  thêm mũi tên) thả vào khung khác để nối; thả ra chỗ trống để tạo khung mới. Bấm vào mũi tên để bỏ. Mũi tên cam đứt: quay lại
+                  khung trước để chọn lại.
                 </p>
               </div>
-              <button type="button" className="btn btn-outline btn-sm" onClick={() => setMapOpen((v) => !v)} aria-expanded={mapOpen}>
-                {mapOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />} {mapOpen ? "Thu gọn" : "Mở sơ đồ"}
-              </button>
+              <div className="studio-map-tools">
+                {mapOpen && map.manual && (
+                  <button type="button" className="btn btn-outline btn-sm" onClick={autoArrange} title="Bỏ chỗ đã kéo, để xưởng tự xếp các khung">
+                    <LayoutGrid size={16} aria-hidden="true" /> Tự xếp lại
+                  </button>
+                )}
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => setMapOpen((v) => !v)} aria-expanded={mapOpen}>
+                  {mapOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />} {mapOpen ? "Thu gọn" : "Mở sơ đồ"}
+                </button>
+              </div>
             </div>
             {mapOpen && (
               <StoryMap
                 frames={story.frames}
-                cells={map.cells}
-                edges={map.edges}
-                cols={map.cols}
-                rows={map.rows}
+                layout={map}
                 start={story.start}
                 selected={frame.id}
                 issues={check.byFrame}
                 cast={story.cast}
+                canAdd={canAddFrame}
                 onSelect={select}
+                onMove={moveFrame}
+                onLink={wireFrame}
+                onUnlink={unwireFrame}
               />
             )}
             {check.orphans.length > 0 && (

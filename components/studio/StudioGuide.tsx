@@ -14,7 +14,7 @@ const STEPS: { title: string; text: string }[] = [
   },
   {
     title: "Thẻ 2 · Sơ đồ truyện",
-    text: "Trên cùng là sơ đồ các khung. Mũi tên cho biết đọc xong khung này thì sang khung nào, số tròn trên mũi tên là lựa chọn mấy. Bấm vào một khung để sửa khung đó.",
+    text: "Trên cùng là sơ đồ các khung. Mũi tên cho biết đọc xong khung này thì sang khung nào. Bấm vào một khung để sửa khung đó, nắm khung kéo đi để sắp xếp cho dễ nhìn (nút “Tự xếp lại” để xưởng xếp giúp).",
   },
   {
     title: "Vẽ khung",
@@ -26,7 +26,7 @@ const STEPS: { title: string; text: string }[] = [
   },
   {
     title: "Nối khung",
-    text: "Ô “Sau khung này” dưới khung tranh: “Đọc tiếp khung khác” rồi chọn khung; “Chọn 1 lựa chọn” rồi ghi câu hỏi, mỗi lựa chọn chọn khung sẽ tới (hoặc “+ Tạo khung mới”); hay “Hết truyện”. Ví dụ: khung 1 chọn lựa chọn 1 thì sang khung 2, lựa chọn 2 thì sang khung 3.",
+    text: "Cách nhanh: trên sơ đồ, kéo chấm tròn ở mép phải khung (số tròn = lựa chọn mấy, dấu + = thêm mũi tên) thả vào khung khác; thả ra chỗ trống thì có luôn khung mới. Bấm vào mũi tên để bỏ. Hoặc dùng ô “Sau khung này” dưới khung tranh: “Đọc tiếp khung khác”, “Chọn 1 lựa chọn” (ghi câu hỏi và chữ cho từng lựa chọn), hay “Hết truyện”. Ví dụ: lựa chọn 1 sang khung 2, lựa chọn 2 sang khung 3.",
   },
   {
     title: "Cho chọn lại",

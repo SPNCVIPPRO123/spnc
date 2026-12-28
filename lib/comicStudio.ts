@@ -267,6 +267,11 @@ export function cleanStory(raw: unknown): StudioStory {
     const go = f.go === "next" || f.go === "choice" ? f.go : "end";
     const frame: Frame = { id, panel: cleanPanel(f.panel, ok) ?? { scene: "lop-hoc" }, go };
     if (go === "next") frame.next = ref(f.next);
+    const x = num(f.x, 0, MAP.MAX), y = num(f.y, 0, MAP.MAX);
+    if (x !== undefined && y !== undefined) {
+      frame.x = Math.round(x);
+      frame.y = Math.round(y);
+    }
     if (go === "choice") {
       frame.prompt = str(f.prompt, LIMITS.prompt);
       frame.choices = arr(f.choices)
@@ -298,47 +303,155 @@ export function linkTargets(f: Frame): string[] {
 }
 
 // --- sơ đồ truyện ---
-// đi từ khung mở đầu, lựa chọn đầu tiên đi thẳng cùng hàng, các lựa chọn sau mở hàng mới bên dưới
+// chưa kéo khung nào: tự xếp, đi từ khung mở đầu, lựa chọn đầu đi thẳng cùng hàng, lựa chọn sau mở hàng mới bên dưới
+// đã kéo: mỗi khung nằm đúng chỗ CV đặt (frame.x, frame.y)
 // khung chưa nối vào truyện (học sinh ko đọc tới) xếp ở các hàng cuối
-export type MapCell = { id: string; num: number; col: number; row: number; orphan: boolean };
+export const MAP = { CW: 120, TH: 90, CH: 116, GX: 60, GY: 32, PAD: 16, SNAP: 8, MAX: 6000 } as const;
+export type MapCell = { id: string; num: number; col: number; row: number; orphan: boolean; x: number; y: number };
+// back = mũi tên quay ngược về khung đã đọc trước đó (vòng lại để chọn lại)
 export type MapEdge = { from: string; to: string; choice?: number; back: boolean };
+export type MapLayout = { cells: Map<string, MapCell>; edges: MapEdge[]; width: number; height: number; manual: boolean };
 
-export function layoutMap(s: StudioStory): { cells: Map<string, MapCell>; edges: MapEdge[]; cols: number; rows: number } {
+const hasPos = (f: Frame) => typeof f.x === "number" && typeof f.y === "number";
+export const isManualMap = (s: StudioStory) => s.frames.some(hasPos);
+// các mũi tên của 1 khung: [khung tới, số lựa chọn (-1 = đọc tiếp)]
+const links = (f: Frame): [string, number][] =>
+  f.go === "next" ? (f.next ? [[f.next, -1]] : []) : f.go === "choice" ? (f.choices ?? []).map((c, i): [string, number] => [c.to, i]).filter(([t]) => !!t) : [];
+
+export function layoutMap(s: StudioStory): MapLayout {
+  const { CW, CH, GX, GY, PAD } = MAP;
   const byId = new Map(s.frames.map((f) => [f.id, f]));
   const cells = new Map<string, MapCell>();
+  const backs = new Set<string>();
+  const onPath = new Set<string>();
   let lastRow = -1;
   let count = 0;
   let orphan = false;
   function place(id: string, col: number, row: number) {
     const f = byId.get(id);
     if (!f || cells.has(id)) return;
-    cells.set(id, { id, num: ++count, col, row, orphan });
+    cells.set(id, { id, num: ++count, col, row, orphan, x: 0, y: 0 });
     lastRow = Math.max(lastRow, row);
+    onPath.add(id);
     let first = true;
-    for (const t of linkTargets(f)) {
-      if (cells.has(t) || !byId.has(t)) continue;
+    for (const [t, i] of links(f)) {
+      if (!byId.has(t)) continue;
+      if (onPath.has(t)) backs.add(`${id}>${i}`);
+      if (cells.has(t)) continue;
       if (first) place(t, col + 1, row);
       else place(t, col + 1, lastRow + 1);
       first = false;
     }
+    onPath.delete(id);
   }
   if (byId.has(s.start)) place(s.start, 0, 0);
   orphan = true;
   for (const f of s.frames) if (!cells.has(f.id)) place(f.id, 0, lastRow + 1);
 
-  const edges: MapEdge[] = [];
-  for (const f of s.frames) {
-    const from = cells.get(f.id)!;
-    const add = (to: string, choice?: number) => {
-      const cell = cells.get(to);
-      if (cell) edges.push({ from: f.id, to, choice, back: cell.col <= from.col });
-    };
-    if (f.go === "next" && f.next) add(f.next);
-    if (f.go === "choice") (f.choices ?? []).forEach((c, i) => c.to && add(c.to, i));
+  const manual = isManualMap(s);
+  if (!manual) {
+    for (const c of cells.values()) {
+      c.x = PAD + c.col * (CW + GX);
+      c.y = PAD + c.row * (CH + GY);
+    }
+  } else {
+    // khung mới chưa có chỗ: xếp 1 hàng ngay dưới các khung đã đặt
+    let bottom = PAD - GY;
+    for (const f of s.frames) if (hasPos(f)) bottom = Math.max(bottom, f.y! + CH);
+    let k = 0;
+    for (const f of s.frames) {
+      const c = cells.get(f.id)!;
+      if (hasPos(f)) {
+        c.x = f.x!;
+        c.y = f.y!;
+      } else {
+        c.x = PAD + k++ * (CW + GX);
+        c.y = bottom + GY;
+      }
+    }
   }
-  let cols = 0;
-  for (const c of cells.values()) cols = Math.max(cols, c.col + 1);
-  return { cells, edges, cols, rows: lastRow + 1 };
+
+  const edges: MapEdge[] = [];
+  for (const f of s.frames) for (const [to, i] of links(f)) if (cells.has(to)) edges.push({ from: f.id, to, choice: i < 0 ? undefined : i, back: backs.has(`${f.id}>${i}`) });
+  let width = 0;
+  let height = 0;
+  for (const c of cells.values()) {
+    width = Math.max(width, c.x + CW + PAD);
+    height = Math.max(height, c.y + CH + PAD + 28); // chừa chỗ cho mũi tên vòng dưới đáy
+  }
+  return { cells, edges, width, height, manual };
+}
+
+// ghi lại chỗ đang hiện của mọi khung (trước khi CV kéo khung đầu tiên)
+export function freezeMap(s: StudioStory): StudioStory {
+  const { cells } = layoutMap(s);
+  return { ...s, frames: s.frames.map((f) => ({ ...f, x: cells.get(f.id)!.x, y: cells.get(f.id)!.y })) };
+}
+// bỏ hết chỗ đã kéo, quay về tự xếp
+export function clearMap(s: StudioStory): StudioStory {
+  return {
+    ...s,
+    frames: s.frames.map((f) => {
+      const { x: _x, y: _y, ...rest } = f;
+      return rest;
+    }),
+  };
+}
+// chỗ trống cho 1 khung mới, ngay bên phải khung near (đụng khung khác thì xuống dưới)
+export function placeNear(s: StudioStory, near: string): { x: number; y: number } {
+  const { CW, CH, GX, GY, PAD } = MAP;
+  const { cells } = layoutMap(s);
+  const c = cells.get(near);
+  const x = c ? c.x + CW + GX : PAD;
+  let y = c ? c.y : PAD;
+  const boxes = [...cells.values()];
+  const hit = () => boxes.some((b) => Math.abs(b.x - x) < CW + 12 && Math.abs(b.y - y) < CH + 12);
+  for (let k = 0; k < 80 && hit(); k++) y += CH + GY;
+  return { x, y };
+}
+
+// nối mũi tên trên sơ đồ
+// next = chấm đọc tiếp, choice = số lựa chọn, add = dấu + (thêm 1 mũi tên nữa)
+export type MapHandle = { kind: "next" } | { kind: "choice"; index: number } | { kind: "add" };
+
+export function linkFrame(s: StudioStory, from: string, h: MapHandle, to: string): StudioStory {
+  if (from === to || !s.frames.some((f) => f.id === to)) return s;
+  return {
+    ...s,
+    frames: s.frames.map((f): Frame => {
+      if (f.id !== from) return f;
+      if (h.kind === "next") return { ...f, go: "next", next: to };
+      if (h.kind === "choice") {
+        if (f.go !== "choice" || !f.choices?.[h.index]) return f;
+        return { ...f, choices: f.choices.map((c, i) => (i === h.index ? { ...c, to } : c)) };
+      }
+      // add
+      if (f.go === "end" || (f.go === "next" && !f.next)) return { ...f, go: "next", next: to };
+      if (f.go === "next") {
+        if (f.next === to) return f;
+        // đang đọc tiếp mà kéo thêm mũi tên -> thành 2 lựa chọn
+        return { ...f, go: "choice", prompt: f.prompt || DEFAULT_PROMPT, choices: [{ label: "", to: f.next! }, { label: "", to }] };
+      }
+      const cs = f.choices ?? [];
+      if (cs.some((c) => c.to === to)) return f;
+      const empty = cs.findIndex((c) => !c.to);
+      if (empty >= 0) return { ...f, choices: cs.map((c, i) => (i === empty ? { ...c, to } : c)) };
+      if (cs.length >= LIMITS.options) return f;
+      return { ...f, choices: [...cs, { label: "", to }] };
+    }),
+  };
+}
+
+export function unlinkFrame(s: StudioStory, from: string, h: MapHandle): StudioStory {
+  return {
+    ...s,
+    frames: s.frames.map((f): Frame => {
+      if (f.id !== from) return f;
+      if (h.kind === "next" && f.go === "next") return { ...f, next: "" };
+      if (h.kind === "choice" && f.go === "choice") return { ...f, choices: (f.choices ?? []).map((c, i) => (i === h.index ? { ...c, to: "" } : c)) };
+      return f;
+    }),
+  };
 }
 
 // thứ tự đọc (số khung hiện cho CV): khung mở đầu là khung 1
