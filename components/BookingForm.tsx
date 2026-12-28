@@ -9,7 +9,8 @@ export type BookingDay = { date: string; label: string; times: { time: string; f
 
 const PERIODS = ["Sáng", "Chiều", "Tối"] as const;
 
-export default function BookingForm({ days }: { days: BookingDay[] }) {
+// intakeId: lần "Hỏi trước buổi hẹn" vừa trả lời, gửi kèm để gắn vào lịch này
+export default function BookingForm({ days, intakeId }: { days: BookingDay[]; intakeId?: string | null }) {
   const [state, action, pending] = useActionState<BookState, FormData>(book, {});
   const [mode, setMode] = useState<Mode | null>(null);
   const [date, setDate] = useState<string>(days.find((d) => d.times.some((t) => !t.full))?.date ?? "");
@@ -29,6 +30,7 @@ export default function BookingForm({ days }: { days: BookingDay[] }) {
 
   return (
     <form onSubmit={onSubmit} className="login-form booking-form">
+      {intakeId && <input type="hidden" name="intake" value={intakeId} />}
       <fieldset className="booking-step">
         <legend>1. Em muốn tư vấn theo cách nào?</legend>
         <div className="booking-modes">

@@ -27,6 +27,7 @@ import {
   type StaffFilters,
 } from "@/lib/staffFilters";
 import { waitingCount } from "@/lib/bookingData";
+import { urgentIntakeCount } from "@/lib/intakeData";
 import { hasSavedSecret, sheetConfig, sheetStatus } from "@/lib/sheetSync";
 import { logout } from "./actions";
 
@@ -85,7 +86,12 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const f = parseFilters(params);
   const page = Math.max(1, Math.floor(Number(Array.isArray(params.trang) ? params.trang[0] : params.trang)) || 1);
-  const [raw, counts, waiting] = await Promise.all([filteredSubmissions(f), overallCounts(), waitingCount()]);
+  const [raw, counts, waiting, urgentIntakes] = await Promise.all([
+    filteredSubmissions(f),
+    overallCounts(),
+    waitingCount(),
+    urgentIntakeCount(),
+  ]);
   const { rows, levelCounts, total } = applyFilters(raw, f);
   const shown = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
@@ -112,6 +118,15 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                 ·{" "}
                 <Link className="staff-urgent-text" href={link({ muc: "khan", tt: "moi" })}>
                   <strong>{counts.urgent} phiếu nguy cơ khẩn chưa xử lý</strong>
+                </Link>
+              </>
+            )}
+            {urgentIntakes > 0 && (
+              <>
+                {" "}
+                ·{" "}
+                <Link className="staff-urgent-text" href="/chuyen-vien/lich-hen#xem-ngay">
+                  <strong>{urgentIntakes} học sinh cần chuyên viên xem ngay (hỏi trước buổi hẹn)</strong>
                 </Link>
               </>
             )}

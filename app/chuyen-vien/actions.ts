@@ -15,8 +15,10 @@ import {
   saveSheetSettings,
   syncAll,
   syncAppointmentLater,
+  syncIntakeLater,
   syncLater,
 } from "@/lib/sheetSync";
+import { markIntakeSeen } from "@/lib/intakeData";
 import { resetQuestion, saveQuestionTexts } from "@/lib/questionStore";
 
 export async function logout() {
@@ -119,4 +121,15 @@ export async function saveQuestions(form: FormData) {
   if (res.tooLong.length) back(`kq=dai&id=${encodeURIComponent(res.tooLong.join(", "))}`);
   if (res.saved > 0) resyncAllLater(); // tiêu đề cột trên Excel online đổi theo
   back(`kq=luu&n=${res.saved}`);
+}
+
+// "Hỏi trước buổi hẹn": CV bấm "Đã xem" ở lần hỏi cần xem ngay
+export async function markIntakeSeenAction(form: FormData) {
+  if (!(await isStaff())) redirect("/chuyen-vien");
+  const id = String(form.get("id") ?? "");
+  if (id) {
+    await markIntakeSeen(id);
+    syncIntakeLater(id);
+  }
+  redirect("/chuyen-vien/lich-hen#xem-ngay");
 }

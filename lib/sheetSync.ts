@@ -7,6 +7,14 @@ import { checkWebhookUrl, classifyHtml, type SheetResult } from "@/lib/sheetMess
 import { getQuestionTexts } from "@/lib/questionStore";
 import { SHEET_FORMAT, sheetQuestions, sheetRow, sheetTabs, type SheetTab } from "@/lib/sheetRows";
 import { APPOINTMENT_TAB, appointmentRow, type AppointmentSheetSource } from "@/lib/appointmentSheet";
+import {
+  ACCOUNT_TAB,
+  INTAKE_TAB,
+  accountRow,
+  intakeRow,
+  type AccountSource,
+  type IntakeSheetSource,
+} from "@/lib/accountSheet";
 
 // lưu phiếu sang Excel online (Google Sheets) qua Apps Script (code + cách cài ở google-sheets/)
 // cần link Web app (/exec) + mã bí mật (trùng SECRET trong script). 2 chỗ đặt được:
@@ -163,12 +171,12 @@ export async function sheetStatus(): Promise<SheetStatus | null> {
   }
 }
 
-async function loadRows(id?: string): Promise<SubmissionRow[]> {
+async function loadRows(id?: string): Promise<(SubmissionRow & { student_id?: string | null })[]> {
   if (!sql) return [];
   await ensureSchema();
   return (await sql`
     SELECT ss.id, ss.created_at, ss.updated_at, ss.answers, ss.contact, ss.contact_later, ss.contact_at, ss.urgent,
-           ss.safety, ss.protection, ss.status, st.nickname
+           ss.safety, ss.protection, ss.status, st.nickname, ss.student_id
     FROM survey_submissions ss LEFT JOIN students st ON st.id = ss.student_id
     WHERE (${id ?? null}::text IS NULL OR ss.id = ${id ?? null})
     ORDER BY ss.created_at DESC
@@ -181,7 +189,14 @@ export async function syncSubmission(id: string): Promise<SheetResult> {
   if (!cfg) return { ok: false, code: "chua-cai" };
   const [row] = await loadRows(id);
   if (!row) return record("tu-dong", await post(cfg, { action: "delete", ids: [id] }, 30_000));
-  const res = await post(cfg, { action: "upsert", rows: [sheetRow(row)] }, 30_000);
+  // phiếu của tk HS: cập nhật luôn dòng của em đó ở trang "Tài khoản"
+  const [account] = row.student_id ? await loadAccounts(row.student_id) : [];
+  const res = account
+    ? await post(cfg, { action: "upsert", rows: [sheetRow(row), accountRow(account)] }, 30_000, [
+        ...sheetTabs(await getQuestionTexts()),
+        ACCOUNT_TAB,
+      ])
+    : await post(cfg, { action: "upsert", rows: [sheetRow(row)] }, 30_000);
   // trang tính còn mẫu cũ (vừa cập nhật code, đổi câu hỏi…) -> ghi lại toàn bộ cho khớp
   if (res.code === "can-luu-lai") return record("tu-dong", await fullSync(cfg));
   return record("tu-dong", res);
@@ -214,11 +229,102 @@ async function loadAppointments(id?: string): Promise<AppointmentSheetSource[]> 
   if (!sql) return [];
   await ensureSchema();
   return (await sql`
-    SELECT a.id, a.starts_at, a.mode, a.contact, a.note, a.status, a.staff_note, a.created_at, a.updated_at, s.nickname
+    SELECT a.id, a.starts_at, a.mode, a.contact, a.note, a.status, a.staff_note, a.created_at, a.updated_at, s.nickname,
+           a.student_id,
+           (SELECT i.answers FROM intakes i WHERE i.appointment_id = a.id ORDER BY i.created_at DESC LIMIT 1) AS intake
     FROM appointments a LEFT JOIN students s ON s.id = a.student_id
     WHERE (${id ?? null}::text IS NULL OR a.id = ${id ?? null})
     ORDER BY a.created_at DESC
     LIMIT 5000`) as AppointmentSheetSource[];
+}
+
+// ---------- tài khoản HS + "Hỏi trước buổi hẹn" ----------
+
+// trang "Tài khoản": chỉ biệt danh, ko lấy tên đăng nhập hay mật khẩu
+async function loadAccounts(id?: string): Promise<AccountSource[]> {
+  if (!sql) return [];
+  await ensureSchema();
+  return (await sql`
+    SELECT s.id, s.nickname, s.created_at,
+      (SELECT count(*)::int FROM survey_submissions WHERE student_id = s.id) AS surveys,
+      (SELECT row_to_json(x) FROM (
+         SELECT answers, urgent, safety, protection, created_at FROM survey_submissions
+         WHERE student_id = s.id ORDER BY created_at DESC LIMIT 1) x) AS last_survey,
+      (SELECT c.contact FROM (
+         SELECT contact, COALESCE(contact_at, created_at) AS t FROM survey_submissions WHERE student_id = s.id AND contact IS NOT NULL
+         UNION ALL SELECT contact, created_at FROM appointments WHERE student_id = s.id AND contact IS NOT NULL
+         UNION ALL SELECT contact, updated_at FROM intakes WHERE student_id = s.id AND contact IS NOT NULL
+       ) c ORDER BY c.t DESC LIMIT 1) AS contact,
+      (SELECT count(*)::int FROM appointments WHERE student_id = s.id) AS appointments,
+      (SELECT min(starts_at) FROM appointments
+         WHERE student_id = s.id AND status IN ('cho', 'xac-nhan') AND starts_at > now()) AS next_appt,
+      (SELECT row_to_json(y) FROM (
+         SELECT answers, created_at FROM intakes WHERE student_id = s.id ORDER BY created_at DESC LIMIT 1) y) AS last_intake,
+      EXISTS (SELECT 1 FROM intakes WHERE student_id = s.id AND urgent AND NOT seen) AS urgent_open
+    FROM students s
+    WHERE (${id ?? null}::text IS NULL OR s.id = ${id ?? null})
+    ORDER BY s.created_at DESC
+    LIMIT 5000`) as AccountSource[];
+}
+
+async function loadIntakes(where: { id?: string; appointmentId?: string } = {}): Promise<(IntakeSheetSource & { student_id: string })[]> {
+  if (!sql) return [];
+  await ensureSchema();
+  const id = where.id ?? null;
+  const appt = where.appointmentId ?? null;
+  return (await sql`
+    SELECT i.id, i.source, i.answers, i.urgent, i.seen, i.contact, i.created_at, i.student_id, s.nickname, a.starts_at
+    FROM intakes i LEFT JOIN students s ON s.id = i.student_id LEFT JOIN appointments a ON a.id = i.appointment_id
+    WHERE (${id}::text IS NULL OR i.id = ${id}) AND (${appt}::text IS NULL OR i.appointment_id = ${appt})
+    ORDER BY i.created_at DESC
+    LIMIT 5000`) as (IntakeSheetSource & { student_id: string })[];
+}
+
+const ACCOUNT_TABS = [INTAKE_TAB, ACCOUNT_TAB];
+
+// tk mới tạo / thay đổi: chép dòng của em đó ở trang "Tài khoản"
+export async function syncStudent(studentId: string): Promise<SheetResult> {
+  const cfg = await sheetConfig();
+  if (!cfg) return { ok: false, code: "chua-cai" };
+  const [account] = await loadAccounts(studentId);
+  const res = account
+    ? await post(cfg, { action: "upsert", rows: [accountRow(account)] }, 30_000, [ACCOUNT_TAB])
+    : await post(cfg, { action: "delete", ids: [studentId] }, 30_000, ACCOUNT_TABS);
+  if (res.code === "can-luu-lai") return record("tu-dong", await fullSync(cfg));
+  return record("tu-dong", res);
+}
+
+// 1 lần hỏi trước buổi hẹn (mới trả lời, để lại liên lạc, CV bấm đã xem) + dòng tài khoản của em đó
+export async function syncIntake(id: string): Promise<SheetResult> {
+  const cfg = await sheetConfig();
+  if (!cfg) return { ok: false, code: "chua-cai" };
+  const [intake] = await loadIntakes({ id });
+  if (!intake) return record("tu-dong", await post(cfg, { action: "delete", ids: [id] }, 30_000, ACCOUNT_TABS));
+  const [account] = await loadAccounts(intake.student_id);
+  const rows = [intakeRow(intake), ...(account ? [accountRow(account)] : [])];
+  const res = await post(cfg, { action: "upsert", rows }, 30_000, ACCOUNT_TABS);
+  if (res.code === "can-luu-lai") return record("tu-dong", await fullSync(cfg));
+  return record("tu-dong", res);
+}
+
+export function syncStudentLater(studentId: string) {
+  after(() => quiet(syncStudent(studentId)));
+}
+
+export function syncIntakeLater(id: string) {
+  after(() => quiet(syncIntake(id)));
+}
+
+// HS xóa tài khoản: xóa dòng tài khoản + các lần hỏi trước buổi hẹn (lịch hẹn xóa riêng)
+export function removeStudentLater(studentId: string, intakeIds: string[]) {
+  after(() =>
+    quiet(
+      (async () => {
+        const cfg = await sheetConfig();
+        if (cfg) await record("tu-dong", await post(cfg, { action: "delete", ids: [studentId, ...intakeIds] }, 30_000, ACCOUNT_TABS));
+      })(),
+    ),
+  );
 }
 
 // chép 1 lịch hẹn (mới đặt, hủy, CV xác nhận / nhắn / đã tư vấn). Ko còn trong DB thì xóa khỏi Sheets
@@ -227,9 +333,18 @@ export async function syncAppointment(id: string): Promise<SheetResult> {
   const cfg = await sheetConfig();
   if (!cfg) return { ok: false, code: "chua-cai" };
   const [row] = await loadAppointments(id);
-  const res = row
-    ? await post(cfg, { action: "upsert", rows: [appointmentRow(row)] }, 30_000, [APPOINTMENT_TAB])
-    : await post(cfg, { action: "delete", ids: [id] }, 30_000, [APPOINTMENT_TAB]);
+  if (!row) return record("tu-dong", await post(cfg, { action: "delete", ids: [id] }, 30_000, [APPOINTMENT_TAB]));
+  // cập nhật luôn lần hỏi trước buổi hẹn gắn với lịch này + dòng tài khoản của em đó
+  const [intakes, accounts] = await Promise.all([
+    loadIntakes({ appointmentId: id }),
+    row.student_id ? loadAccounts(row.student_id) : Promise.resolve([]),
+  ]);
+  const res = await post(
+    cfg,
+    { action: "upsert", rows: [appointmentRow(row), ...intakes.map(intakeRow), ...accounts.map(accountRow)] },
+    30_000,
+    [APPOINTMENT_TAB, ...ACCOUNT_TABS],
+  );
   if (res.code === "can-luu-lai") return record("tu-dong", await fullSync(cfg));
   return record("tu-dong", res);
 }
@@ -255,12 +370,21 @@ export function removeAppointmentsLater(ids: string[]) {
 async function fullSync(cfg: SheetConfig): Promise<SheetResult> {
   const texts = await getQuestionTexts();
   const rows = sortByLevel(await loadRows());
-  const appointments = await loadAppointments();
+  const [appointments, accounts, intakes] = await Promise.all([loadAppointments(), loadAccounts(), loadIntakes()]);
   const res = await post(
     cfg,
-    { action: "full", rows: [...rows.map(sheetRow), ...appointments.map(appointmentRow)], questions: sheetQuestions(texts) },
+    {
+      action: "full",
+      rows: [
+        ...rows.map(sheetRow),
+        ...appointments.map(appointmentRow),
+        ...intakes.map(intakeRow),
+        ...accounts.map(accountRow),
+      ],
+      questions: sheetQuestions(texts),
+    },
     55_000,
-    [...sheetTabs(texts), APPOINTMENT_TAB],
+    [...sheetTabs(texts), APPOINTMENT_TAB, ...ACCOUNT_TABS],
   );
   return res.ok ? { ...res, count: rows.length, appointments: appointments.length } : res;
 }

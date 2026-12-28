@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CalendarCheck, CalendarPlus, CalendarX2, CheckCircle2, MessageSquareText, Video } from "lucide-react";
-import BookingForm, { type BookingDay } from "@/components/BookingForm";
+import BookingFlow from "@/components/BookingFlow";
+import { type BookingDay } from "@/components/BookingForm";
 import { hasDatabase } from "@/lib/db";
 import {
   ACTIVE_STATUSES,
@@ -15,6 +16,8 @@ import {
   slotStart,
 } from "@/lib/booking";
 import { ownAppointments, takenSlots } from "@/lib/bookingData";
+import { studentSummary } from "@/lib/intake";
+import { ownOpenIntake } from "@/lib/intakeData";
 import { currentStudent } from "@/lib/studentAuth";
 import { callTiming, opensAtLabel } from "@/lib/videoCall";
 import { cancelBooking } from "./actions";
@@ -22,7 +25,11 @@ import { cancelBooking } from "./actions";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Đặt lịch hẹn tư vấn", robots: { index: false, follow: false } };
 
-export default async function BookingPage({ searchParams }: { searchParams: Promise<{ "da-dat"?: string }> }) {
+export default async function BookingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ "da-dat"?: string; hoi?: string; "bo-qua"?: string }>;
+}) {
   if (!hasDatabase()) {
     return (
       <section className="section staff-section">
@@ -37,6 +44,8 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
   if (!student) redirect("/dang-nhap?next=/dat-lich");
 
   const [taken, mine, params] = await Promise.all([takenSlots(), ownAppointments(student.id), searchParams]);
+  // đã trả lời phần hỏi trước buổi hẹn ở trang kết quả khảo sát -> vào chọn giờ luôn
+  const preset = typeof params.hoi === "string" ? await ownOpenIntake(student.id, params.hoi) : null;
   const days: BookingDay[] = bookableDays().map((d) => ({
     date: d.date,
     label: dayLabel(d.date),
@@ -69,9 +78,12 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
           </div>
         )}
 
-        <div className="survey-card">
-          <BookingForm days={days} />
-        </div>
+        <BookingFlow
+          days={days}
+          nickname={student.nickname}
+          preset={preset ? { id: preset.id, summary: studentSummary(preset.answers), urgent: preset.urgent } : null}
+          start={preset || params["bo-qua"] ? "form" : params["da-dat"] ? "idle" : "chat"}
+        />
 
         <h2 className="results-title" id="lich-cua-em">
           Lịch hẹn của em

@@ -32,6 +32,7 @@ Thêm/sửa biến xong nhớ Redeploy.
 - `lib/legacySurvey.ts`: phiếu cũ 9 phần, chỉ giữ để chuyên viên xem phiếu đã nộp
 - `lib/systemPrompt.ts`: cách chatbot trả lời
 - `lib/safety.ts`: từ khóa khủng hoảng
+- `lib/intake.ts`: mấy câu hỏi nhanh trước buổi hẹn (sau khảo sát và khi bấm đặt lịch), lựa chọn, khi nào dừng hỏi và báo "cần chuyên viên xem ngay"
 - `lib/booking.ts`: ngày, khung giờ đặt lịch
 - Truyện Mochi: chuyên viên tự làm ở `/chuyen-vien/truyen`
 

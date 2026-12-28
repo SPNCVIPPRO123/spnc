@@ -6576,3 +6576,169 @@ body.is-col-resizing * {
 .survey-self .survey-q {
   margin-bottom: 4px;
 }
+
+/* ---------- hỏi trước buổi hẹn ---------- */
+.intake {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.intake-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.intake-log .chat-bubble {
+  margin: 0;
+}
+.intake-log .chat-bubble.assistant {
+  align-self: flex-start;
+  background: var(--tint);
+}
+.intake-log .chat-bubble.user {
+  align-self: flex-end;
+}
+.intake-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.intake-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1.5px solid var(--brand-100);
+  background: #fff;
+  color: var(--brand);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.intake-choice:hover:not(:disabled) {
+  background: var(--brand-50);
+  border-color: var(--brand-400);
+}
+.intake-choice:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.intake-choice.is-main {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.intake-skip {
+  margin-left: 4px;
+  font-size: 0.92rem;
+}
+.intake-note {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.intake-urgent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #fff3ef;
+  border: 1.5px solid #ffcdbf;
+}
+.intake-urgent .result-hotlines {
+  margin: 0;
+}
+.meet-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  margin-bottom: 8px;
+}
+.meet-next {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.intake-preset {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.intake-preset svg {
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.intake-lines {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+}
+.intake-lines > div {
+  display: contents;
+}
+.intake-lines dt {
+  color: var(--muted);
+}
+.intake-lines dd {
+  margin: 0;
+  font-weight: 600;
+}
+.intake-lines .is-urgent dt,
+.intake-lines .is-urgent dd {
+  color: #b42318;
+  font-weight: 700;
+}
+.intake-box {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--brand-50);
+}
+.intake-box-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+.intake-card {
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.intake-card .staff-row-meta {
+  margin: 0 0 8px;
+}
+.intake-card form {
+  margin-top: 10px;
+}
+.intake-loose summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 700;
+}
+@media (max-width: 520px) {
+  .intake-lines {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .intake-lines dd {
+    margin-bottom: 6px;
+  }
+  .intake-choice {
+    padding: 8px 14px;
+  }
+}

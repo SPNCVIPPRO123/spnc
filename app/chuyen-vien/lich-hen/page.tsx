@@ -1,15 +1,19 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, Check, CheckCheck, ExternalLink, FileSpreadsheet, Video, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, ClipboardList, ExternalLink, FileSpreadsheet, ShieldAlert, Video, X } from "lucide-react";
 import StaffSetupNotice from "@/components/StaffSetupNotice";
+import IntakeLines from "@/components/staff/IntakeLines";
 import { formatTime } from "@/components/StaffBadges";
 import { hasDatabase } from "@/lib/db";
 import { isStaff, isStaffConfigured } from "@/lib/staffAuth";
 import { BOOKING, MODE_LABELS, STAFF_NOTE_MAX, STATUS_LABELS, formatSlot } from "@/lib/booking";
 import { listAppointments, type StaffFilter } from "@/lib/bookingData";
+import { SOURCE_LABEL } from "@/lib/intake";
+import { staffIntakes, type StaffIntake } from "@/lib/intakeData";
 import { sheetConfig } from "@/lib/sheetSync";
 import { callTiming, opensAtLabel } from "@/lib/videoCall";
-import { openCallNowAction, updateAppointment } from "../actions";
+import { markIntakeSeenAction, openCallNowAction, updateAppointment } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +30,7 @@ export default async function StaffAppointmentsPage({ searchParams }: { searchPa
 
   const params = await searchParams;
   const filter: StaffFilter = FILTERS.some((f) => f.id === params.loc) ? (params.loc as StaffFilter) : "sap-toi";
-  const [{ rows, counts }, sheetCfg] = await Promise.all([listAppointments(filter), sheetConfig()]);
+  const [{ rows, counts }, sheetCfg, intakes] = await Promise.all([listAppointments(filter), sheetConfig(), staffIntakes()]);
   const sheetLink = sheetCfg?.link?.startsWith("https://docs.google.com/") ? sheetCfg.link : undefined;
   const now = Date.now();
 
@@ -63,6 +67,29 @@ export default async function StaffAppointmentsPage({ searchParams }: { searchPa
             </>
           )}
         </p>
+      )}
+
+      {intakes.urgent.length > 0 && (
+        <section className="result-alert is-urgent intake-urgent-list" id="xem-ngay">
+          <ShieldAlert size={28} aria-hidden="true" />
+          <div>
+            <h3>CẦN CHUYÊN VIÊN XEM NGAY: {intakes.urgent.length} học sinh</h3>
+            <p>
+              Ở phần hỏi trước buổi hẹn, các em này trả lời không chắc / không thấy an toàn, hoặc ghi chữ có ý tự hại, bị bạo
+              lực, xâm hại. Web đã khuyên các em tìm người lớn và gọi 111, 115, 113 ngay.
+            </p>
+            {intakes.urgent.map((i) => (
+              <IntakeCard key={i.id} intake={i}>
+                <form action={markIntakeSeenAction}>
+                  <input type="hidden" name="id" value={i.id} />
+                  <button type="submit" className="btn btn-outline btn-sm">
+                    <Check size={16} aria-hidden="true" /> Đã xem, đã liên hệ
+                  </button>
+                </form>
+              </IntakeCard>
+            ))}
+          </div>
+        </section>
       )}
 
       <nav className="staff-filters" aria-label="Lọc lịch hẹn">
@@ -141,6 +168,15 @@ export default async function StaffAppointmentsPage({ searchParams }: { searchPa
                     Học sinh chia sẻ trước: <em>{a.note}</em>
                   </p>
                 )}
+                {a.intake && (
+                  <div className="intake-box">
+                    <p className="intake-box-title">
+                      <ClipboardList size={15} aria-hidden="true" /> Hỏi trước buổi hẹn
+                      {a.intake_source ? ` (${SOURCE_LABEL[a.intake_source as keyof typeof SOURCE_LABEL] ?? a.intake_source})` : ""}
+                    </p>
+                    <IntakeLines answers={a.intake} />
+                  </div>
+                )}
                 <form action={updateAppointment} className="booking-staff-form">
                   <input type="hidden" name="id" value={a.id} />
                   <input type="hidden" name="loc" value={filter} />
@@ -181,6 +217,39 @@ export default async function StaffAppointmentsPage({ searchParams }: { searchPa
           })}
         </ul>
       )}
+
+      {intakes.loose.length > 0 && (
+        <details className="survey-card intake-loose">
+          <summary>
+            <ClipboardList size={16} aria-hidden="true" /> Hỏi trước buổi hẹn nhưng chưa đặt lịch, hoặc đã xem ({intakes.loose.length}, 14
+            ngày gần đây)
+          </summary>
+          {intakes.loose.map((i) => (
+            <IntakeCard key={i.id} intake={i} />
+          ))}
+        </details>
+      )}
     </>
+  );
+}
+
+function IntakeCard({ intake: i, children }: { intake: StaffIntake; children?: ReactNode }) {
+  return (
+    <div className="intake-card">
+      <p className="staff-row-meta">
+        <strong>{i.nickname ? `“${i.nickname}” (biệt danh)` : "tài khoản đã xóa"}</strong>
+        <span>{formatTime(i.created_at)}</span>
+        <span>{SOURCE_LABEL[i.source] ?? i.source}</span>
+        {i.starts_at ? <span>Đã đặt lịch {formatSlot(i.starts_at)}</span> : <span>Chưa đặt lịch</span>}
+        {i.urgent && i.seen && <span>Đã xem</span>}
+      </p>
+      <IntakeLines answers={i.answers} />
+      {i.contact && (
+        <p className="staff-contact">
+          Cách liên lạc học sinh để lại: <strong>{i.contact}</strong>
+        </p>
+      )}
+      {children}
+    </div>
   );
 }

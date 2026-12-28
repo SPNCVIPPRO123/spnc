@@ -1,4 +1,5 @@
 import { MODE_LABELS, STATUS_LABELS, slotRange, type AppointmentStatus, type Mode } from "@/lib/booking";
+import { isUrgentIntake, shortSummary, type IntakeAnswers } from "@/lib/intake";
 import { safeText, type SheetCell, type SheetRow, type SheetTab } from "@/lib/sheetRows";
 
 // trang "Lịch hẹn" trong Excel online: mỗi lịch hẹn 1 dòng, lib/sheetSync.ts lo phần gửi
@@ -14,6 +15,7 @@ const HEADER = [
   "Biệt danh học sinh",
   "Cách liên lạc",
   "Học sinh chia sẻ trước",
+  "Hỏi trước buổi hẹn",
   "Lời nhắn của chuyên viên",
   "Đặt lúc",
   "Cập nhật lúc",
@@ -25,7 +27,7 @@ export const APPOINTMENT_TAB: SheetTab = {
   header: HEADER,
   textCols: HEADER.length, // để nguyên chữ, Sheets khỏi tự đổi ngày giờ
   freezeCols: 2,
-  widths: [20, 14, 14, 18, 20, 26, 44, 36, 17, 17, 38],
+  widths: [20, 14, 14, 18, 20, 26, 44, 44, 36, 17, 17, 38],
 };
 
 export type AppointmentSheetSource = {
@@ -39,6 +41,8 @@ export type AppointmentSheetSource = {
   created_at: string | Date;
   updated_at: string | Date;
   nickname: string | null;
+  student_id?: string | null;
+  intake?: IntakeAnswers | null; // lần "Hỏi trước buổi hẹn" gắn với lịch này
 };
 
 const VN_OFFSET_MS = 7 * 3600_000;
@@ -74,6 +78,7 @@ export function appointmentRow(a: AppointmentSheetSource): SheetRow {
     text(a.nickname),
     text(a.contact),
     text(a.note),
+    a.intake ? (isUrgentIntake(a.intake) ? { t: text(shortSummary(a.intake)), c: "red" } : text(shortSummary(a.intake))) : "",
     text(a.staff_note),
     stamp(a.created_at),
     stamp(a.updated_at),

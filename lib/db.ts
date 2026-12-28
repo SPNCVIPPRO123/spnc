@@ -90,6 +90,23 @@ export function ensureSchema(): Promise<void> {
     await sql`CREATE INDEX IF NOT EXISTS call_signals_appt_idx ON call_signals (appointment_id, id)`;
     // lúc CV bấm "Mở phòng ngay"
     await sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS call_opened_at TIMESTAMPTZ`;
+    // "Hỏi trước buổi hẹn" (lib/intake.ts): HS trả lời vài câu trước khi đặt lịch
+    // urgent: dừng vì lý do an toàn -> CV xem ngay · seen: CV đã bấm "Đã xem"
+    await sql`
+      CREATE TABLE IF NOT EXISTS intakes (
+        id TEXT PRIMARY KEY,
+        student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        source TEXT NOT NULL,
+        answers JSONB NOT NULL,
+        urgent BOOLEAN NOT NULL DEFAULT false,
+        seen BOOLEAN NOT NULL DEFAULT false,
+        contact TEXT,
+        appointment_id TEXT REFERENCES appointments(id) ON DELETE SET NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`;
+    await sql`CREATE INDEX IF NOT EXISTS intakes_student_idx ON intakes (student_id, created_at DESC)`;
+    await sql`CREATE INDEX IF NOT EXISTS intakes_appointment_idx ON intakes (appointment_id)`;
     // câu hỏi khảo sát CV sửa câu chữ trên web (chỉ lưu câu đã sửa)
     await sql`
       CREATE TABLE IF NOT EXISTS question_texts (

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { ensureSchema, sql } from "@/lib/db";
 import { isStaff } from "@/lib/staffAuth";
 import { BOOKING, type AppointmentStatus, type Mode } from "@/lib/booking";
+import type { IntakeAnswers } from "@/lib/intake";
 
 // mọi query lịch hẹn đi qua đây: hàm của HS luôn lọc theo student_id,
 // hàm của CV luôn check đăng nhập CV trước
@@ -20,7 +21,11 @@ export type Appointment = {
   call_opened_at: string | Date | null;
 };
 
-export type StaffAppointment = Appointment & { nickname: string | null };
+export type StaffAppointment = Appointment & {
+  nickname: string | null;
+  intake: IntakeAnswers | null; // lần "Hỏi trước buổi hẹn" gắn với lịch này
+  intake_source: string | null;
+};
 
 async function db() {
   if (!sql) throw new Error("Chưa có DATABASE_URL");
@@ -105,8 +110,12 @@ export async function listAppointments(filter: StaffFilter) {
   const q = await staffDb();
   // "sắp tới" lấy cả lịch trong 2 tiếng vừa qua để CV kịp bấm đã tư vấn
   const rows = (await q`
-    SELECT a.id, a.starts_at, a.mode, a.contact, a.note, a.status, a.staff_note, a.created_at, a.updated_at, a.call_opened_at, s.nickname
+    SELECT a.id, a.starts_at, a.mode, a.contact, a.note, a.status, a.staff_note, a.created_at, a.updated_at, a.call_opened_at, s.nickname,
+           i.answers AS intake, i.source AS intake_source
     FROM appointments a LEFT JOIN students s ON s.id = a.student_id
+    LEFT JOIN LATERAL (
+      SELECT answers, source FROM intakes WHERE appointment_id = a.id ORDER BY created_at DESC LIMIT 1
+    ) i ON true
     WHERE CASE ${filter}::text
       WHEN 'sap-toi' THEN a.status IN ('cho', 'xac-nhan') AND a.starts_at > now() - interval '2 hours'
       WHEN 'cho' THEN a.status = 'cho' AND a.starts_at > now()

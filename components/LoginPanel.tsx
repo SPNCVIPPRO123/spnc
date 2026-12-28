@@ -13,6 +13,7 @@ function reasonFor(next?: string): string | null {
   if (next.startsWith("/dat-lich")) return "đặt lịch hẹn với chuyên viên tâm lý";
   if (next.startsWith("/goi-video")) return "vào phòng gọi video với chuyên viên";
   if (next.startsWith("/nhat-ky")) return "viết nhật ký cảm xúc";
+  if (next.startsWith("/khao-sat?hen")) return "hẹn gặp chuyên viên tâm lý";
   if (next.startsWith("/khao-sat")) return "lưu kết quả khảo sát";
   return null;
 }

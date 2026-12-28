@@ -18,6 +18,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import ContactPrompt from "@/components/ContactPrompt";
+import MeetCounselor from "@/components/MeetCounselor";
 import PillarResults from "@/components/PillarResults";
 import { roomLabel, siteConfig } from "@/lib/siteConfig";
 import { CONTACT_MAX, contactAllowed } from "@/lib/submission";
@@ -330,6 +331,7 @@ export default function PillarSurvey({ nickname, texts }: { nickname?: string; t
       {step === "results" && (
         <ResultsStep
           answers={answers}
+          nickname={nickname}
           texts={texts}
           sendFailed={sendFailed}
           onEdit={() => goTo("pick")}
@@ -981,12 +983,14 @@ function SubmitStep({
 
 function ResultsStep({
   answers,
+  nickname,
   texts,
   sendFailed,
   onEdit,
   onRestart,
 }: {
   answers: PillarAnswers;
+  nickname?: string;
   texts?: QuestionTexts;
   sendFailed: boolean;
   onEdit: () => void;
@@ -1012,9 +1016,10 @@ function ResultsStep({
       onEdit={onEdit}
       onRestart={onRestart}
       extra={
-        sent ? (
-          <ContactPrompt high={needsFollowUp(clean)} points={followUpPoints(clean)} risk={risk.risk} />
-        ) : undefined
+        <>
+          {sent && <ContactPrompt high={needsFollowUp(clean)} points={followUpPoints(clean)} risk={risk.risk} />}
+          <MeetCounselor nickname={nickname} />
+        </>
       }
     />
   );

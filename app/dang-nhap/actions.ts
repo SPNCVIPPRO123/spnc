@@ -4,7 +4,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasDatabase } from "@/lib/db";
 import { appointmentIdsOf } from "@/lib/bookingData";
-import { removeAppointmentsLater, resyncAllLater, syncLater } from "@/lib/sheetSync";
+import { intakeIdsOf } from "@/lib/intakeData";
+import { removeAppointmentsLater, removeStudentLater, resyncAllLater, syncLater, syncStudentLater } from "@/lib/sheetSync";
 import { clientIp, isLoginBlocked, recordLoginFailure } from "@/lib/loginLimit";
 import {
   COOKIE_NAME,
@@ -39,7 +40,8 @@ const NO_DB = "Trang web chưa được kết nối cơ sở dữ liệu.";
 // trang chuyển tới sau khi đăng nhập, chỉ nhận link nội bộ
 function nextPath(form: FormData): string {
   const next = form.get("next");
-  return typeof next === "string" && /^\/(?!\/)[\w\-/]*$/.test(next) ? next : "/tai-khoan";
+  // chỉ đường dẫn trong web (có thể kèm ?a=b đơn giản), ko cho //trang-khac
+  return typeof next === "string" && /^\/(?!\/)[\w\-/]*(\?[\w\-=&]*)?$/.test(next) ? next : "/tai-khoan";
 }
 
 export async function staffLogin(_prev: FormState, form: FormData): Promise<FormState> {
@@ -109,6 +111,7 @@ export async function studentRegister(_prev: FormState, form: FormData): Promise
   const student = await createStudent(username, nickname, password);
   if (student === "taken") return { error: "Tài khoản này đã có người dùng. Em chọn tên tài khoản khác nhé." };
   await startSession(student.id);
+  syncStudentLater(student.id); // thêm 1 dòng ở trang "Tài khoản" của Excel online (chỉ biệt danh)
   redirect(nextPath(form));
 }
 
@@ -129,8 +132,13 @@ export async function deleteAccount() {
   if (student) {
     // lịch hẹn bị xóa theo tài khoản, phiếu khảo sát thì giữ nhưng ko còn biệt danh
     // -> sửa luôn trên Excel online (chạy sau khi đã xóa xong)
-    const [appointmentIds, submissions] = await Promise.all([appointmentIdsOf(student.id), ownSubmissions(student.id)]);
+    const [appointmentIds, submissions, intakeIds] = await Promise.all([
+      appointmentIdsOf(student.id),
+      ownSubmissions(student.id),
+      intakeIdsOf(student.id),
+    ]);
     await deleteStudent(student.id);
+    removeStudentLater(student.id, intakeIds);
     if (submissions.length > 5) resyncAllLater(); // nhiều phiếu thì ghi lại toàn bộ 1 lần cho nhanh
     else {
       removeAppointmentsLater(appointmentIds);
